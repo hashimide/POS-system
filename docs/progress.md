@@ -4,3 +4,4 @@ date | stage | slug | note
 2026-12-15 | docs | phase-0-foundation | consolidated master plan into docs/ROADMAP.md, removed superseded docs, updated CLAUDE.md and README.md
 2026-12-15 | built | phase-0-foundation | task 1: Add Docker dev stack and LF .gitattributes
 2026-12-15 | built | phase-0-foundation | task 2: Scaffold Laravel React starter kit with Pest and Pint
+2026-12-15 | wip | phase-0-foundation | task 3 partial: configured pgsql + Asia/Karachi (.env.example, config/app.php, config/database.php, phpunit.xml); next: .gitkeep placeholders, FoundationEnvironmentTest, .env + migrate + Pest, then tasks 4-6
