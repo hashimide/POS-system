@@ -1,144 +1,389 @@
-# POS System — Roadmap
+# POS System — Master Plan & Roadmap
 
-> **This is a living document.** The phases and items below are a first plan. We will change
-> them as we learn, and we will re-order, add and remove things. Update this file in a pull
-> request whenever the plan changes, and keep [ARCHITECTURE.md](ARCHITECTURE.md) in sync.
+> **Single source of truth** combining architecture, feature scope, data model, core rules, and build phases. Update this document in the same pull request whenever a product or architectural decision changes, and record the change in the [Decision Log](#14-decision-log).
 
-- **Last updated:** 2026-11-17
-- **Budget:** zero. Everything runs locally; tools are free (see Architecture §2).
-- **How to track:** one GitHub **Milestone** per phase, one **Issue** per checklist item.
-- **Dates:** intentionally left out until we know how many hours each of us can give per week.
+- **Last updated:** 2026-12-15
+- **Labels:** **Decided** = agreed direction · **Proposed** = default unless changed · **Open** = needs a decision
 
 ---
 
-## Phase 0 — Foundation
+## 1. Summary & Constraints
 
-*Goal: both of us can run the same empty app locally and ship a change through a pull request.*
+A multi-tenant Point of Sale (POS) and inventory management system where multiple shops share one application with strict tenant isolation, and each shop can expand to multiple branches. We build the backend first (Action classes + PostgreSQL feature tests), followed by Inertia + React screens. The first release (MVP) serves one shop with one branch: catalog and vendor setup, stock receiving via GRN, cash sales with pack sizes, shift management, and sales reports.
 
-- [ ] Agree on the open questions in Architecture §10 (at least: business type, tax, frontend)
-- [ ] Install PHP, Composer, PostgreSQL, Node on both machines
-- [ ] Create the Laravel project in this repo (Inertia + Vue + Tailwind starter kit)
-- [ ] Configure PostgreSQL connection; `.env.example` committed, `.env` ignored
-- [ ] Add `.gitignore`, README setup instructions ("clone → run" in under 10 minutes)
-- [ ] Add Pest and Laravel Pint
-- [ ] Add GitHub Actions workflow: run tests + Pint on every PR
-- [ ] Create GitHub Milestones and Issues for Phase 1
-- [ ] Agree on the branch/PR workflow (Architecture §11)
-
-**Done when:** a fresh clone runs on both machines, CI is green, and one trivial PR has been
-reviewed and merged by each of us.
-
----
-
-## Phase 1 — MVP: sell something
-
-*Goal: a cashier can log in, sell products for cash, and the stock goes down.*
-
-- [ ] Login/logout, roles (`admin`, `cashier`), seeded demo users
-- [ ] Units (pcs, kg, g, litre, dozen) with decimal rules; quantities stored as decimals
-- [ ] Categories, products and a default variant per product: create, edit, deactivate, search
-- [ ] Barcode and SKU on variants (scanner works as keyboard input)
-- [ ] Block the sale when stock is zero or too low (with row locking)
-- [ ] Tax rates (basic, per product)
-- [ ] **Checkout screen:** search/scan, cart, quantities, remove item, line and order totals
-- [ ] **Cash payment** with tendered amount and change calculation
-- [ ] `CompleteSale` action: one transaction, price snapshots, stock deduction, receipt number
-- [ ] Double-submit protection (idempotency key)
-- [ ] Printable receipt page (80 mm layout)
-- [ ] Stock ledger (`stock_movements`) and manual stock adjustment (admin)
-- [ ] Sales list with receipt lookup
-- [ ] Feature tests for checkout, stock deduction and rounding (money correctness!)
-
-**Done when:** we can run a pretend shop day with seeded products: sell items, print receipts,
-see correct stock afterwards, and the automated tests prove the totals are right.
-
----
-
-## Phase 2 — Run a shop day
-
-*Goal: the things a manager needs to trust the system at closing time.*
-
-- [ ] Manager role and permission policies (Architecture §7)
-- [ ] Variants editor: several variants per product, attributes, per-variant price and stock
-- [ ] Shifts: open with opening cash, close with counted cash and difference
-- [ ] **Void** and **refund** flows (reasons, who, stock reversal, partial refunds)
-- [ ] Discounts (line and order level) with a limit above which a manager must approve
-- [ ] Reports: daily sales, sales by cashier, best sellers, low stock, shift summary
-- [ ] CSV export of reports (free, and useful for accountants)
-- [ ] Audit log for sensitive actions
-- [ ] Low-stock alerts on the dashboard
-- [ ] Settings page (shop name, currency, receipt header/footer)
-
-**Done when:** a manager can open a shift, let a cashier trade, handle a refund, close the shift
-and see a report whose numbers match the cash in the drawer.
-
----
-
-## Phase 3 — Real-world polish
-
-*Goal: make it comfortable and safe enough for an actual small shop.*
-
-- [ ] Split payments (e.g. part cash, part card) and "card/other" payment recording
-- [ ] Customers (optional link to a sale), purchase history
-- [ ] Suppliers and receiving stock (simple purchase entries)
-- [ ] Customer credit (udhaar) ledger, if the chosen shop needs it
-- [ ] Urdu names and bilingual receipts, if needed
-- [ ] FBR POS integration, if the chosen business requires it (research requirements first)
-- [ ] Keyboard shortcuts for fast checkout
-- [ ] Hold/resume a cart (serve another customer while one is searching for their wallet)
-- [ ] **Automatic database backups** (scheduled `pg_dump`)
-- [ ] Documentation for a shop owner: install, daily use, backup/restore
-- [ ] Pilot with one real shop (or a friendly test user), collect feedback
-
-**Done when:** a real shop can use it for a full week without us touching the code, and
-backups have been restored successfully at least once.
-
----
-
-## Phase 4 — Later / ideas
-
-*Not committed. Revisit once Phase 3 is done.*
-
-- Loyalty points and promotions
-- Multiple branches
-- Direct thermal printer support (ESC/POS), cash drawer kick
-- Tablet/touch-friendly layout
-- Offline-capable mode
-- Hosting for remote access (only if a free, trustworthy option exists)
-- Online card payment integration (usually has fees, so conflicts with zero-budget)
-- Multi-language and RTL
-
----
-
-## Suggested split of work (to confirm with Hashim)
-
-To avoid both of us editing the same files:
-
-| Area | Owner (proposal) |
+| Constraint | Meaning |
 |---|---|
-| Database design, migrations, `CompleteSale`/stock/refund Actions, tests | Person A |
-| Checkout and back-office screens (Vue), receipt layout | Person B |
-| Reports, settings, CI, docs | Shared, taken per issue |
-
-Swap per phase if useful, and always agree on a table's columns **before** the screen that uses it.
+| **Zero budget** | Free/open-source tools, GitHub, and local machines only. No paid hosting, paid APIs, or paid services during development. |
+| **Local first** | Built and run locally via Docker Desktop (no host PHP/PostgreSQL install required). Hosting is a later concern. |
+| **PC first** | Primary screen is a desktop/laptop browser. Tablet and touch layouts come later. |
+| **Two-person team** | Small, boring, maintainable stack so both developers can work on any part. |
+| **Money must be correct** | Correctness beats features. Integer minor units, atomic transactions, and immutable ledgers are mandatory. |
 
 ---
 
-## Risks to watch
+## 2. Key Decisions
+
+| Topic | Choice | Status |
+|---|---|---|
+| Backend & database | Laravel (latest stable, PHP 8.3+) + PostgreSQL 16 | Decided |
+| Build order | Backend first (Actions + Pest tests against PostgreSQL) | Decided |
+| Frontend | Inertia.js + React + Tailwind CSS (Laravel React starter kit) | Decided |
+| Auth & registration | Laravel starter-kit auth; public self-registration disabled | Decided |
+| Local dev environment | Docker Compose (`app` PHP 8.3+/Composer/Node + `pgsql` 16) | Decided |
+| Tenancy & branches | Multi-tenant single-DB (`tenant_id`), branch-ready (`branch_id`) from day one | Decided |
+| First release (MVP) scope | One shop, one branch | Decided |
+| Currency & timezone | Pakistan (PKR, stored as whole `paisa`), default timezone `Asia/Karachi`, week starts Monday | Proposed |
+| Languages | English (`en`), Roman Urdu (`ur-Latn`), Urdu (`ur`) translation scaffold from day one | Decided |
+| Pack-size selling | Sell single piece, partial pack, or full box from one variant stock pool, each with own price & barcode | Decided |
+| Catalog | Registered categories; auto-generated editable unique product code per shop | Decided |
+| Purchasing | Registered vendors; stock received through draft-to-post GRN | Decided |
+| Stock costing | Weighted average cost (stored to 4 decimal places) | Proposed |
+| Zero-stock sales | Blocked (with deterministic row locking) | Decided |
+| Reports | Sales by day, week, and month (with gross profit for managers/owners) | Decided |
+| Customer credit (`udhaar`) | Append-only credit and debit ledger (next release) | Decided |
+| Owner portal | Separate platform-owner portal on its own domain & user table (next release) | Decided |
+| Tax & FBR integration | Deferred (`tax_paisa` stays `0` until tax & FBR are built together) | Decided / Proposed |
+
+---
+
+## 3. Architecture & Stack
+
+### Tech stack
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Backend | Laravel (latest stable), PHP 8.3+ | Action-oriented architecture |
+| Database | PostgreSQL 16 | Strong transactional & numeric guarantees |
+| Frontend | Inertia.js + React + Tailwind CSS + Vite | Official `laravel/react-starter-kit`, snappy POS UI without separate SPA API |
+| Authorization | Simple `role` column + Laravel Policies | Upgrade to `spatie/laravel-permission` only if custom per-role toggles are needed |
+| Testing | Pest (against real PostgreSQL `pos_testing`) | Never SQLite |
+| Code style | Laravel Pint | Enforced locally and in CI |
+| CI | GitHub Actions | Runs build, Pint, and Pest against PostgreSQL 16 on `main` and `develop` |
+| Local runtime | Docker Compose (`compose.yaml`) | Self-contained `app` + `pgsql` containers |
+
+### Request & business-logic flow
+
+```text
+Browser (PC) — React pages via Inertia.js
+  (Cashier checkout screen + Back-office)
+        |
+Laravel Application
+  Routes -> Controllers (thin) -> Form Requests -> Policies
+        -> Action Classes (app/Actions/<Domain>/<VerbNoun>.php)
+        -> Eloquent Models (tenant-scoped)
+        |
+PostgreSQL 16
+  tenants, branches, users, catalog, GRN, branch_stock,
+  stock_movements, shifts, sales, payments, document_counters
+```
+
+```text
+app/
+  Actions/
+    Catalog/
+    Purchasing/PostGoodsReceipt.php
+    Stock/AdjustStock.php
+    Shifts/OpenShift.php, CloseShift.php, RecordCashMovement.php
+    Sales/CompleteSale.php
+  Models/
+  Policies/
+  Support/Money.php          # integer paisa <-> display helpers
+lang/{en,ur-Latn,ur}/
+resources/js/pages/          # React + Inertia pages
+database/migrations/
+database/seeders/            # demo shop, users, catalog
+tests/Feature/               # Pest tests against PostgreSQL
+docs/
+  ROADMAP.md                 # this master plan
+  progress.md                # devflow session log
+  features/<slug>/           # per-feature plan, spec, design, tasks, review
+```
+
+### Multi-tenancy & branches
+
+- Single application, single PostgreSQL database. Every business table includes `tenant_id`.
+- Operational tables (`branch_stock`, `stock_movements`, `shifts`, `sales`, `goods_receipts`, `document_counters`) also include `branch_id`.
+- A global query scope restricts every business query to the authenticated user's tenant.
+- Unique constraints (e.g., product code, barcode, vendor code) are scoped per `tenant_id`.
+- Automated Pest tests must prove one shop can never read or mutate another shop's data.
+
+### Owner portal (Next release)
+
+- Separate admin interface (e.g., `owner.localhost`) with its own user table and login, isolated from shop users.
+- Onboards client shops, toggles tenant active/suspended status, and records manual subscription/dues payments (no online payment gateway).
+
+### Localization
+
+- All UI and receipt copy routes through Laravel translation files (`lang/en`, `lang/ur-Latn`, `lang/ur`) from day one.
+- Products support an optional `name_ur` field. Full Urdu RTL UI and bilingual receipts follow after MVP.
+
+---
+
+## 4. Roles & Permissions
+
+| Role | Scope | Release |
+|---|---|---|
+| **Platform owner (us)** | Client shops, tenant status, manual dues ledger | Next (Owner Portal) |
+| **Shop owner** | Full access across their shop (all branches, users, settings, catalog, stock, reports) | MVP |
+| **Manager** | Assigned branch: categories, products, prices, vendors, GRNs, stock adjustments, higher discounts, cost/profit visibility, branch reports | MVP |
+| **Cashier** (any number) | Own shift, sales checkout, receipts, discounts up to allowed limit, own shift summary | MVP |
+| **Stock keeper / Accountant / Auditor** | Dedicated stock-only or read/report-only access | Later |
+
+| Action | Cashier | Manager | Shop owner |
+|---|:--:|:--:|:--:|
+| Make a sale, print/reprint receipt | Yes | Yes | Yes |
+| Open & close own shift; record cash in/out | Yes | Yes | Yes |
+| Apply discount up to cashier limit | Yes | Yes | Yes |
+| Apply discount above cashier limit | No | Yes | Yes |
+| Manage categories, products, prices, vendors | No | Yes | Yes |
+| Create/post GRN & manual stock adjustments | No | Yes | Yes |
+| View unit cost, COGS, and gross profit | No | Yes | Yes |
+| View sales reports | Own shift | Own branch | All branches |
+| Manage users, roles, branches, and settings | No | No | Yes |
+| Void & refund (next release) | No | Yes | Yes |
+
+There is no public user registration. Platform owners provision new shops and their owner account; shop owners manage staff accounts.
+
+---
+
+## 5. Domain Design
+
+### 5.1 Catalog & pack-size selling
+
+- **Category:** Registered once; optional `parent_id` for sub-categories.
+- **Unit:** Standard base units (`pcs`, `kg`, `g`, `l`, `dozen`) with `allows_decimal` flag.
+- **Product:** Unique per-shop `code` (auto-generated, editable), `name`, optional `name_ur`, `category_id`, `track_stock`, `is_active`.
+- **Variant:** The stocked item. Holds the base `unit_id` and `reorder_level`. Simple products have one `"Default"` variant. (Example: a 1 L bottle and 5 L tin of oil are two variants counted in `pcs`; loose oil is a variant counted in `l`.)
+- **Pack size (`variant_packs`):** A sellable packaging of a variant with its own `base_quantity`, `price_paisa`, and optional `barcode`.
+
+Stock is always tracked in the variant's base unit:
+
+| Sell as | Base quantity | Price (example) |
+|---|---:|---:|
+| 1 pencil | 1 | Rs 15 |
+| Half pack | 12 | Rs 170 |
+| Box | 24 | Rs 320 |
+
+Selling 1 box from 100 pencils deducts 24 and leaves 76 pencils.
+
+### 5.2 Purchasing, GRN & weighted average cost
+
+1. Select vendor and branch; enter `vendor_invoice_no` and `received_on`.
+2. Add lines: variant, pack size, quantity, unit cost.
+3. Save as `draft` and review.
+4. Post atomically in one transaction: assign gap-free `grn_no`, increment `branch_stock.quantity`, write `stock_movements`, and recalculate `branch_stock.average_cost`. Posted GRNs are immutable.
+
+**Weighted average cost** (stored with 4 decimal places):
+
+| Stage | Quantity | Cost per piece |
+|---|---:|---:|
+| Existing stock | 100 | Rs 10.0000 |
+| New GRN | 48 | Rs 12.0000 |
+| Resulting stock | 148 | Rs 10.6486 (Rs 10.65) |
+
+If existing stock is `0`, `average_cost` becomes the new GRN unit cost.
+
+### 5.3 Selling: shifts, checkout & reports
+
+- **Shifts:** Cashier opens a shift with `opening_cash_paisa` (max one open shift per cashier). Mid-shift drawer events (`cash_movements`) require direction (`in` / `out`), amount, and reason. Every sale belongs to an open shift.
+- **Expected cash (MVP):** `opening_cash + cash_sales + cash_in - cash_out`. (Next release adds cash refunds and `udhaar` cash collections.)
+- **Checkout (`CompleteSale`):**
+  1. Client submits pack IDs, quantities, line discounts, payment, and a unique `idempotency_key`.
+  2. Repeat submission with an existing `idempotency_key` returns the original receipt.
+  3. Server loads pack prices and calculates all subtotals, discounts, totals, and change itself (never trusts client totals).
+  4. Inside one database transaction: lock `branch_stock` rows in deterministic order (`variant_id ASC` via `lockForUpdate`), sum required base quantities across all cart lines sharing a variant, block if stock is insufficient, write `sales`, `sale_items` (with name/pack/price/cost snapshots), `payments`, negative `stock_movements`, update `branch_stock`, and assign gap-free `receipt_no` from locked `document_counters`.
+- **Sales reports:** Day, week (Monday start), and month buckets in branch timezone (`Asia/Karachi`): sale count, gross/net totals, discounts, cashier & branch breakdowns, plus COGS and gross profit for managers and shop owners.
+
+### 5.4 Customer credit (`Udhaar`) — Next release
+
+- Customers have phone, address, and a configurable credit limit.
+- Append-only ledger records debits (credit sales) and credits (payments received); current balance is computed from ledger rows.
+- Credit sales exceeding the customer's limit require manager approval.
+
+---
+
+## 6. Data Model (First Release)
+
+Every table has `id` and timestamps (`created_at`, `updated_at`). Business tables include `tenant_id` with foreign keys and indexes.
+
+| Table | Main columns |
+|---|---|
+| `tenants` | `name`, `status` |
+| `branches` | `tenant_id`, `name`, `address`, `timezone`, receipt header/footer |
+| `users` | `tenant_id`, `branch_id` (nullable for owner), `name`, `email`, `password`, `role`, `is_active` |
+| `categories` | `tenant_id`, `name`, `parent_id` |
+| `units` | `tenant_id`, `code`, `name`, `allows_decimal` |
+| `products` | `tenant_id`, `code`, `name`, `name_ur`, `category_id`, `track_stock`, `is_active` |
+| `product_variants` | `tenant_id`, `product_id`, `name`, `unit_id`, `reorder_level` `numeric(12,3)`, `is_active` |
+| `variant_packs` | `tenant_id`, `variant_id`, `name`, `base_quantity` `numeric(12,3)`, `price_paisa`, `barcode`, `is_active` |
+| `vendors` | `tenant_id`, `code`, `name`, `phone`, `address` |
+| `goods_receipts` | `tenant_id`, `branch_id`, `grn_no`, `vendor_id`, `vendor_invoice_no`, `received_on`, `status`, `posted_by`, `posted_at` |
+| `goods_receipt_items` | `goods_receipt_id`, `variant_id`, `variant_pack_id`, `quantity` `numeric(12,3)`, `base_quantity_per_pack` `numeric(12,3)`, `unit_cost` `numeric(14,4)`, `line_total_paisa` |
+| `branch_stock` | `tenant_id`, `branch_id`, `variant_id`, `quantity` `numeric(12,3)`, `average_cost` `numeric(14,4)` |
+| `stock_movements` | `tenant_id`, `branch_id`, `variant_id`, `type`, `quantity` `numeric(12,3)`, `reference_type`, `reference_id`, `user_id`, `note` |
+| `shifts` | `tenant_id`, `branch_id`, `user_id`, `opened_at`, `closed_at`, `opening_cash_paisa`, `expected_cash_paisa`, `counted_cash_paisa`, `note` |
+| `cash_movements` | `tenant_id`, `shift_id`, `direction`, `amount_paisa`, `reason`, `user_id` |
+| `sales` | `tenant_id`, `branch_id`, `shift_id`, `user_id`, `receipt_no`, `subtotal_paisa`, `discount_paisa`, `tax_paisa`, `rounding_paisa`, `total_paisa`, `idempotency_key` |
+| `sale_items` | `sale_id`, `variant_id`, `variant_pack_id`, `product_name`, `variant_name`, `pack_name`, `base_quantity_per_pack` `numeric(12,3)`, `quantity` `numeric(12,3)`, `unit_price_paisa`, `unit_cost` `numeric(14,4)`, `discount_paisa`, `tax_paisa`, `line_total_paisa` |
+| `payments` | `tenant_id`, `sale_id`, `method`, `amount_paisa`, `tendered_paisa`, `change_paisa` |
+| `document_counters` | `tenant_id`, `branch_id`, `type`, `last_number` |
+
+`tax_paisa` remains `0` until tax support is built.
+
+---
+
+## 7. Core Non-Negotiable Rules
+
+1. **Exact money & quantities:** Store money as whole integer paisa (`*_paisa`), unit/average costs to 4 decimals (`numeric(14,4)`), and quantities as exact decimals (`numeric(12,3)`). Never use floats.
+2. **Strict immutability:** Posted sales, posted GRNs, and `stock_movements` rows are never edited or deleted. Corrections use explicit reversing entries.
+3. **Sale snapshots:** `sale_items` snapshots product name, variant name, pack name, `base_quantity_per_pack`, `unit_price_paisa`, and `unit_cost` at sale time.
+4. **Stock is a ledger:** Every stock balance change writes a `stock_movements` row in the same database transaction as `branch_stock`.
+5. **All-or-nothing transactions:** Sales and GRNs commit completely or roll back completely.
+6. **Deterministic locking:** Lock `branch_stock` rows in `variant_id ASC` order (`lockForUpdate`) and sum multi-pack quantities for the same variant before checking stock.
+7. **Zero-stock protection:** Block sales when available branch stock is insufficient.
+8. **Gap-free numbering:** Generate receipt and GRN numbers from locked `document_counters` rows per branch inside the transaction.
+9. **Double-submit protection:** Require an `idempotency_key` on checkout; retries return the original receipt.
+10. **Server authority:** Never trust client-submitted prices or totals; compute everything server-side.
+11. **Attribution & access:** Record actor (`user_id` / `posted_by`) and timestamp on all sensitive actions; keep public self-registration disabled.
+12. **Public repo safety:** Never commit `.env`, secrets, keys, or real shop/customer data.
+
+---
+
+## 8. Feature Scope by Release
+
+### 8.1 First Release (MVP — 1 shop, 1 branch)
+- **Shops, Branches & RBAC:** Tenant & branch setup (timezone, receipt headers/footers), staff user management, roles (`shop_owner`, `manager`, `cashier`), policies, tenant isolation tests.
+- **Catalog & Pack Sizes:** Categories & sub-categories, units of measure, products (auto-generated editable code, English + optional Urdu name), variants, pack sizes with per-pack prices and barcodes.
+- **Purchasing & GRN:** Vendor directory, draft-to-post GRN workflow, weighted average cost recalculation, immutable posted GRNs with sequential `grn_no`.
+- **Inventory & Stock:** Per-branch `branch_stock`, immutable `stock_movements` ledger, manual stock adjustments with mandatory notes, zero-stock blocking.
+- **Shifts & Cash Drawer:** Shift open/close lifecycle (one open shift per cashier), mid-shift cash-in / cash-out with reason, expected vs. counted cash reconciliation.
+- **Checkout & Receipts:** Fast cash checkout (USB keyboard-wedge barcode scan, search, pack selection, line discounts, tendered/change), server-side totals, idempotency key, 80 mm print-friendly receipts, receipt history & reprint.
+- **Sales & Profit Reports:** Daily, weekly, and monthly sales reports by branch and cashier, with COGS and gross profit restricted to managers and owners.
+
+### 8.2 Next Release
+- **Voids & Refunds:** Manager-approved voids and partial/full refunds with mandatory reason, stock reversal, shift/payment tracking, and sold-quantity validation.
+- **Vendor Returns:** Return damaged/expired/excess stock to suppliers with ledger deductions and reference numbers.
+- **Customer Profiles & `Udhaar` Ledger:** Customer directory, credit limits, append-only debit/credit ledger, live balances, printable statements, manager override above credit limit.
+- **Order-Level Discounts & Manager Override:** Proportional line distribution (remainder on last line) plus manager PIN/credential override for above-limit discounts or voids.
+- **Additional Payment Methods & Split Payments:** Card, bank transfer (IBFT/Raast), mobile wallets (JazzCash/EasyPaisa), and split tenders on a single receipt.
+- **Checkout Productivity & Exports:** Hold/resume cart, keyboard-first checkout shortcuts, CSV/PDF report exports.
+- **Platform Owner Portal:** Separate domain & login to manage client tenants and manual dues records.
+
+### 8.3 Extended & Future
+- **Checkout & Engagement:** Promotions/BOGO/bundles/tiered pricing, loyalty points, gift cards/store credit, WhatsApp/SMS/email digital receipts, customer-facing display.
+- **Inventory & Supply Chain:** Cycle counts/stocktaking, multi-branch operations & inter-branch transfers, Purchase Orders (PO -> GRN), batch & expiry (FEFO), barcode/shelf label printing, low-stock alerts & reorder suggestions, CSV/Excel bulk catalog import.
+- **Accounting & Compliance:** Shop expenses & net profit, vendor payables ledger, tax engine & FBR POS integration (QR invoices), executive analytics dashboard.
+- **Hardware & Offline:** Direct ESC/POS thermal printing & cash drawer kick, weighing scale barcode/input integration, offline-capable checkout with sync, tablet/touch layout, multi-register/terminal tracking.
+- **Administration & Localization:** Full Urdu RTL UI & Roman Urdu screens, bilingual receipts, audit log UI & exports, specialized roles (`stock_keeper`, `accountant`, `auditor`), automated `pg_dump` backups with restore verification, custom receipt branding/logo.
+
+---
+
+## 9. Build Phases
+
+Dates are intentionally omitted until weekly hours per developer are fixed. Every phase is tracked via `docs/features/<slug>/` and verified with Pest against PostgreSQL.
+
+### Phase 0 — Foundation (`phase-0-foundation`)
+*Goal: Fresh clone runs via Docker on any machine and CI is green.*
+- [ ] Docker dev stack (`compose.yaml`, `docker/php/Dockerfile`, `postgres:16-alpine` with `pos` + `pos_testing`)
+- [ ] Latest Laravel + React starter kit (`laravel/react-starter-kit`), Pest, Laravel Pint
+- [ ] PostgreSQL configured for app & Pest (never SQLite); `Asia/Karachi` default timezone
+- [ ] Public self-registration disabled in backend & UI, verified by Pest
+- [ ] Baseline translation files (`lang/{en,ur-Latn,ur}/messages.php`) & `app/{Actions,Policies,Support}` placeholders
+- [ ] GitHub Actions CI (PostgreSQL 16 + `npm run build` + Pint + Pest) & updated `README.md`
+- **Done when:** Fresh clone boots in Docker, migrations + Vite build + Pint + Pest pass against PostgreSQL, and CI is green.
+
+### Phase 1 — Shops, Branches & Access (`phase-1-tenancy-access`)
+*Goal: Multi-tenant isolation and RBAC proven by tests.*
+- [ ] `tenants`, `branches`, and tenant/branch/role columns on `users`
+- [ ] Global tenant query scope + tenant resolution middleware
+- [ ] Role policies (`shop_owner`, `manager`, `cashier`) & staff management actions
+- [ ] Seeded demo shop, branch, owner, manager, and cashier accounts
+- **Done when:** Feature tests prove strict cross-tenant isolation and role boundaries.
+
+### Phase 2 — Catalog & Vendors (`phase-2-catalog-vendors`)
+*Goal: Register categories, units, products, variants, pack sizes, barcodes, and vendors.*
+- [ ] `categories`, `units`, `products`, `product_variants`, `variant_packs`, `vendors` migrations & models
+- [ ] Per-tenant uniqueness rules (product code, barcode, vendor code) and auto-generated editable codes
+- [ ] CRUD actions & policies (manager/owner only)
+- **Done when:** The pencil example (piece / half-pack / box with distinct prices & barcodes) and vendor directory pass feature tests.
+
+### Phase 3 — Stock & GRN (`phase-3-stock-grn`)
+*Goal: Receive stock via GRN, track immutable ledger, and calculate weighted average cost.*
+- [ ] `goods_receipts`, `goods_receipt_items`, `branch_stock`, `stock_movements`, `document_counters`
+- [ ] Draft GRN creation/editing and atomic `PostGoodsReceipt` action (gap-free `grn_no`, stock increment, ledger rows, 4-decimal weighted average cost)
+- [ ] `AdjustStock` manual adjustment action (with mandatory note) & immutability enforcement on posted GRNs
+- **Done when:** Posting a GRN and adjusting stock update balances, ledger, and weighted average cost accurately in tests.
+
+### Phase 4 — Shifts & Checkout (`phase-4-shifts-checkout`)
+*Goal: Open shifts, record drawer movements, complete cash sales atomically with idempotency.*
+- [ ] `shifts`, `cash_movements`, `sales`, `sale_items`, `payments`
+- [ ] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation, max one open shift per cashier)
+- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`)
+- **Done when:** Pest tests prove money math, multi-pack stock deduction, zero-stock blocking, concurrency locking, idempotency, and shift reconciliation.
+
+### Phase 5 — Reports (`phase-5-reports`)
+*Goal: Accurate day, week, and month sales & profit summaries.*
+- [ ] Daily, weekly (Monday start), and monthly sales report queries respecting branch timezone (`Asia/Karachi`)
+- [ ] Per-cashier and per-branch breakdowns; COGS & gross profit hidden from cashiers
+- **Done when:** Report totals and profit figures match seeded multi-day sales in feature tests.
+
+### Phase 6 — MVP Screens (`phase-6-mvp-screens`)
+*Goal: Usable PC-first React + Inertia UI for all Phase 1–5 backend flows.*
+- [ ] Thin controllers + React screens for auth, catalog/pack sizes, vendors & GRN, stock & adjustments, shifts & cash movements, fast checkout (keyboard-wedge barcode scan), 80 mm printable receipt + reprint, and sales reports
+- [ ] Database backup (`pg_dump`) and restore drill verified locally
+- **Done when:** A full pretend shop day works end-to-end in the browser and backup/restore succeeds.
+
+---
+
+## 10. Hardware & Deployment
+
+- **Barcode scanner:** Standard USB keyboard-wedge scanners work directly via focused checkout inputs without drivers.
+- **Receipts:** 80 mm print-friendly CSS layout via browser print dialog in MVP; direct ESC/POS printing comes later.
+- **Local / shop deployment:** Development runs in Docker on localhost (zero cost). For an initial single shop, run on one shop PC with LAN browser access and mandatory scheduled `pg_dump` backups to external storage before real use.
+- **Cost risk:** Hosted multi-shop SaaS with a custom domain (and owner portal subdomain) requires paid hosting and a domain before real multi-tenant clients onboard; decide hosting budget before onboarding external clients.
+
+---
+
+## 11. Team Workflow & Devflow
+
+- `main` is protected (PRs only); `develop` is the integration branch (recommended: protect `develop` too).
+- Branch from `develop` as `feature/<short-name>` or `docs/<short-name>`. Keep PRs small and run Pest + Pint before opening a PR.
+- Track development with the **devflow** system (see `CLAUDE.md`):
+  - Session state: `docs/progress.md`
+  - Per-feature folder: `docs/features/<slug>/` containing `plan.md`, `spec.md`, `design.md` (when Large/flagged), `tasks.md`, and `review.md`.
+- **Suggested work split:** Agree on table schemas and Action contracts before building screens; split backend Actions/tests and React screens per phase or issue to minimize merge conflicts.
+
+---
+
+## 12. Risks to Watch
 
 | Risk | Mitigation |
 |---|---|
-| Money rounding bugs | Integer cents, one `Money` helper, tests with awkward numbers (e.g. 3 × 33.33, 15% tax) |
-| Overselling or lost sales under double clicks | Transactions, row locking, idempotency key |
-| Scope creep (loyalty, branches, cards…) | Anything not in the current phase goes to Phase 4 first |
-| Two people, different local setups | Seeders + migrations + documented setup; no shared database |
-| Public repo leaking secrets | `.env` ignored, no real data in seeders, review PRs for keys |
-| Losing real data later | Backups are a Phase 3 must-have before any real use |
+| Cross-tenant data leaks | `tenant_id` on every business table, global query scope, per-tenant unique constraints, mandatory isolation tests |
+| Money / costing rounding bugs | Whole integer `*_paisa`, 4-decimal costs, `Money` helper, awkward-number Pest tests |
+| Overselling or double sales | Single DB transaction, `lockForUpdate` ordered by `variant_id`, multi-pack aggregation, `idempotency_key` |
+| Scope creep | Defer anything outside the active phase into Next Release or Extended & Future |
+| Environment drift between machines | Shared Docker Compose stack, migrations, and seeders — never share database dumps |
+| Public repo secret leaks | `.env` gitignored, clean `.env.example`, no real shop data in seeders or commits |
 
 ---
 
-## Change log
+## 13. Open Questions
 
-| Date | Change |
-|---|---|
-| 2026-11-17 | First draft created (proposal, pending review by both of us) |
+1. **MVP corrections without void/vendor return:** Without void or vendor return in MVP, a wrong sale or GRN can only be corrected via stock adjustment (which does not fix sales totals or average cost). Acceptable for MVP, or move void & vendor return into MVP?
+2. **`Udhaar` timing:** Keep customer credit in Next Release, or pull into MVP?
+3. **Vendor credit:** Do target shops buy from vendors on credit (requiring a vendor payables ledger)?
+4. **Expiry / batches:** Do initial target shops require expiry dates or batch tracking?
+5. **Owner portal scope:** Confirm manual dues tracking only (no online payment gateway).
+6. **Shop onboarding:** Confirm platform owners create new shops manually (no self-serve shop signup).
+7. **First target shop type:** Grocery/general store, stationery, pharmacy, clothing, or café? (Drives weighted items, variants, expiry, and FBR requirements.)
+
+---
+
+## 14. Decision Log
+
+| Date | Decision | Who |
+|---|---|---|
+| 2026-11-17 | Laravel + PostgreSQL, web app, PC first, zero-budget local dev, block zero-stock sales, decimal quantities & variants, likely Pakistan (PKR) | Team |
+| 2026-11-27 | Multi-tenant + branches from start, Inertia + React (replacing Vue), backend-first Actions, pack sizes, GRN + shifts in MVP, `_paisa` naming, weighted average cost, tax deferred, public registration disabled | Proposed (Hashim) |
+| 2026-12-15 | Consolidated Architecture, Features, Proposed Plan, and Roadmap into `docs/ROADMAP.md`; adopted Docker Compose for local dev and devflow (`CLAUDE.md`, `docs/progress.md`, `docs/features/<slug>/`) | Hashim |
