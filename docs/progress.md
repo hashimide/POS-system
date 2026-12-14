@@ -3,3 +3,4 @@ date | stage | slug | note
 2026-12-15 | planned | phase-0-foundation | Medium
 2026-12-15 | docs | phase-0-foundation | consolidated master plan into docs/ROADMAP.md, removed superseded docs, updated CLAUDE.md and README.md
 2026-12-15 | built | phase-0-foundation | task 1: Add Docker dev stack and LF .gitattributes
+2026-12-15 | built | phase-0-foundation | task 2: Scaffold Laravel React starter kit with Pest and Pint
