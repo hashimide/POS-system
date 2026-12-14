@@ -2,3 +2,4 @@ date | stage | slug | note
 2026-12-15 | init | phase-0-foundation | created branch feature/phase-0-foundation, CLAUDE.md, and progress.md; awaiting devflow size confirmation
 2026-12-15 | planned | phase-0-foundation | Medium
 2026-12-15 | docs | phase-0-foundation | consolidated master plan into docs/ROADMAP.md, removed superseded docs, updated CLAUDE.md and README.md
+2026-12-15 | built | phase-0-foundation | task 1: Add Docker dev stack and LF .gitattributes
