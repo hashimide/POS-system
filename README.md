@@ -1,11 +1,10 @@
 # POS System
 
-Point of sale system. Work in progress.
+Multi-tenant Point of Sale (POS) and inventory management system built with Laravel, PostgreSQL, Inertia.js, and React.
 
-## Planning documents
+## Documentation
 
-These are living documents and will change as the project evolves:
-
-- [Architecture](docs/ARCHITECTURE.md): stack, data model, core rules, open questions
-- [Roadmap](docs/ROADMAP.md): phases and checklists
-- [Full plan in one page](docs/pos-plan.html): the same plan as a readable web page (open the file in a browser)
+- [Master Plan & Roadmap](docs/ROADMAP.md) — architecture, feature scope, data model, core rules, build phases, and open questions
+- [Agent Guide & Project Rules](CLAUDE.md) — conventions, non-negotiable rules, devflow structure, and project risks
+- [Session Progress](docs/progress.md) — chronological development log
+- `docs/features/<slug>/` — per-feature planning docs (`plan.md`, `spec.md`, `design.md`, `tasks.md`, `review.md`)
