@@ -33,3 +33,4 @@ date | stage | slug | note
 2026-12-15 | built | phase-2-catalog-vendors | task 1: Add PostgreSQL migrations for catalog and vendors and sync vendors.is_active in ROADMAP
 2026-12-15 | built | phase-2-catalog-vendors | task 2: Add float-free Money and Quantity helpers
 2026-12-15 | built | phase-2-catalog-vendors | task 3: Add Phase 2 tenant-scoped models, Tenant relationships, and factories
+2026-12-15 | built | phase-2-catalog-vendors | task 4: Add CategoryPolicy, UnitPolicy, ProductPolicy, ProductVariantPolicy, VariantPackPolicy, and VendorPolicy
