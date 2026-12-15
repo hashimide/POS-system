@@ -2,7 +2,7 @@
 
 > **Single source of truth** combining architecture, feature scope, data model, core rules, and build phases. Update this document in the same pull request whenever a product or architectural decision changes, and record the change in the [Decision Log](#14-decision-log).
 
-- **Last updated:** 2026-12-15
+- **Last updated:** 2026-12-16
 - **Labels:** **Decided** = agreed direction · **Proposed** = default unless changed · **Open** = needs a decision
 
 ---
@@ -221,7 +221,7 @@ Every table has `id` and timestamps (`created_at`, `updated_at`). Business table
 | `goods_receipt_items` | `tenant_id`, `goods_receipt_id`, `variant_id`, `variant_pack_id`, `quantity` `numeric(12,3)`, `base_quantity_per_pack` `numeric(12,3)`, `unit_cost` `numeric(14,4)`, `line_total_paisa` |
 | `branch_stock` | `tenant_id`, `branch_id`, `variant_id`, `quantity` `numeric(12,3)`, `average_cost` `numeric(14,4)` |
 | `stock_movements` | `tenant_id`, `branch_id`, `variant_id`, `type`, `quantity` `numeric(12,3)`, `reference_type`, `reference_id`, `user_id`, `note` |
-| `shifts` | `tenant_id`, `branch_id`, `user_id`, `opened_at`, `closed_at`, `opening_cash_paisa`, `expected_cash_paisa`, `counted_cash_paisa`, `note` |
+| `shifts` | `tenant_id`, `branch_id`, `user_id`, `closed_by`, `opened_at`, `closed_at`, `opening_cash_paisa`, `expected_cash_paisa`, `counted_cash_paisa`, `note` |
 | `cash_movements` | `tenant_id`, `shift_id`, `direction`, `amount_paisa`, `reason`, `user_id` |
 | `sales` | `tenant_id`, `branch_id`, `shift_id`, `user_id`, `receipt_no`, `subtotal_paisa`, `discount_paisa`, `tax_paisa`, `rounding_paisa`, `total_paisa`, `idempotency_key` |
 | `sale_items` | `sale_id`, `variant_id`, `variant_pack_id`, `product_name`, `variant_name`, `pack_name`, `base_quantity_per_pack` `numeric(12,3)`, `quantity` `numeric(12,3)`, `unit_price_paisa`, `unit_cost` `numeric(14,4)`, `discount_paisa`, `tax_paisa`, `line_total_paisa` |
@@ -314,11 +314,12 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 - [x] `AdjustStock` manual adjustment action (with mandatory note) & immutability enforcement on posted GRNs
 - **Done when:** Posting a GRN and adjusting stock update balances, ledger, and weighted average cost accurately in tests.
 
-### Phase 4 — Shifts & Checkout (`phase-4-shifts-checkout`)
+### Phase 4 — Shifts & Checkout (`phase-4a-shifts`, `phase-4b-checkout`)
 *Goal: Open shifts, record drawer movements, complete cash sales atomically with idempotency.*
-- [ ] `shifts`, `cash_movements`, `sales`, `sale_items`, `payments`
-- [ ] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation, max one open shift per cashier)
-- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`)
+- [x] `shifts`, `cash_movements` (`phase-4a-shifts`)
+- [x] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation with `CalculateShiftCashSales` seam, max one open shift per cashier)
+- [ ] `sales`, `sale_items`, `payments` (`phase-4b-checkout`)
+- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`, and wiring cash sales into `CloseShift`)
 - **Done when:** Pest tests prove money math, multi-pack stock deduction, zero-stock blocking, concurrency locking, idempotency, and shift reconciliation.
 
 ### Phase 5 — Reports (`phase-5-reports`)
@@ -389,3 +390,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-15 | Consolidated Architecture, Features, Proposed Plan, and Roadmap into `docs/ROADMAP.md`; adopted Docker Compose for local dev and devflow (`CLAUDE.md`, `docs/progress.md`, `docs/features/<slug>/`) | Hashim |
 | 2026-12-15 | Added `is_active` to `vendors` (soft deactivation without hard deletes) and introduced `App\Support\Money` in Phase 2 alongside `variant_packs.price_paisa` | Hashim |
 | 2026-12-15 | Added `tenant_id` to `goods_receipt_items` (composite FKs and fail-closed `BelongsToTenant`), adopted per-pack 4-decimal GRN `unit_cost`, and enforced posted-GRN and `stock_movements` immutability with PostgreSQL triggers | Hashim |
+| 2026-12-16 | Split Phase 4 into `phase-4a-shifts` and `phase-4b-checkout`; added `closed_by` to `shifts` (supporting supervisor drawer movements and close attribution), enforced one-open-shift-per-user via partial unique index, and enforced shift and `cash_movements` immutability with PostgreSQL triggers | Hashim |

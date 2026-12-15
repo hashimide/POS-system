@@ -77,6 +77,119 @@ final class Money
     }
 
     /**
+     * Parse a whole integer paisa input (int or base-10 integer string) without float arithmetic.
+     */
+    public static function parseWholePaisa(mixed $amount, bool $allowZero = true, bool $allowNegative = false): int
+    {
+        if (is_int($amount)) {
+            if (! $allowNegative && $amount < 0) {
+                throw new InvalidArgumentException('Amount cannot be negative.');
+            }
+
+            if (! $allowZero && $amount === 0) {
+                throw new InvalidArgumentException('Amount must be non-zero.');
+            }
+
+            return $amount;
+        }
+
+        if (! is_string($amount)) {
+            throw new InvalidArgumentException('Amount must be a whole integer paisa value, not a float or other type.');
+        }
+
+        $trimmed = trim($amount);
+
+        if ($trimmed === '') {
+            throw new InvalidArgumentException('Amount cannot be empty.');
+        }
+
+        $pattern = $allowNegative ? '/^([+-])?(\d+)$/' : '/^(\+)?(\d+)$/';
+
+        if (! preg_match($pattern, $trimmed, $matches)) {
+            throw new InvalidArgumentException('Amount must be a valid whole integer paisa value.');
+        }
+
+        $negative = $matches[1] === '-';
+        $digits = ltrim($matches[2], '0');
+
+        if ($digits === '') {
+            if (! $allowZero) {
+                throw new InvalidArgumentException('Amount must be non-zero.');
+            }
+
+            return 0;
+        }
+
+        if ($negative) {
+            $minMagnitude = substr((string) PHP_INT_MIN, 1);
+
+            if (self::compareUnsignedDigitStrings($digits, $minMagnitude) > 0) {
+                throw new InvalidArgumentException('Amount exceeds supported integer paisa range.');
+            }
+
+            if ($digits === $minMagnitude) {
+                return PHP_INT_MIN;
+            }
+
+            return -((int) $digits);
+        }
+
+        $maxMagnitude = (string) PHP_INT_MAX;
+
+        if (self::compareUnsignedDigitStrings($digits, $maxMagnitude) > 0) {
+            throw new InvalidArgumentException('Amount exceeds supported integer paisa range.');
+        }
+
+        return (int) $digits;
+    }
+
+    /**
+     * Sum exact whole-integer paisa terms using arbitrary-precision BCMath arithmetic.
+     */
+    public static function addExact(int|string ...$terms): string
+    {
+        $total = '0';
+
+        foreach ($terms as $term) {
+            $total = bcadd($total, self::normalizeExactInteger($term), 0);
+        }
+
+        return $total;
+    }
+
+    /**
+     * Subtract exact whole-integer paisa values using arbitrary-precision BCMath arithmetic.
+     */
+    public static function subtractExact(int|string $minuend, int|string $subtrahend): string
+    {
+        return bcsub(
+            self::normalizeExactInteger($minuend),
+            self::normalizeExactInteger($subtrahend),
+            0,
+        );
+    }
+
+    /**
+     * Sum exact whole-integer paisa terms and enforce 64-bit signed integer bounds.
+     */
+    public static function addPaisa(int|string ...$terms): int
+    {
+        return self::parseWholePaisa(self::addExact(...$terms), allowZero: true, allowNegative: true);
+    }
+
+    /**
+     * Subtract exact whole-integer paisa values and enforce 64-bit signed integer bounds.
+     */
+    public static function subtractPaisa(int|string $minuend, int|string $subtrahend): int
+    {
+        return self::parseWholePaisa(
+            self::subtractExact($minuend, $subtrahend),
+            allowZero: true,
+            allowNegative: true,
+        );
+    }
+
+    /**
      * Format whole integer paisa as an exact two-decimal string (e.g., 1500 -> "15.00").
      */
     public static function formatDecimal(int $paisa): string
@@ -113,6 +226,27 @@ final class Money
             substr($padded, 0, -2),
             substr($padded, -2),
         ];
+    }
+
+    private static function normalizeExactInteger(int|string $value): string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+
+        $trimmed = trim($value);
+
+        if ($trimmed === '' || ! preg_match('/^([+-])?(\d+)$/', $trimmed, $matches)) {
+            throw new InvalidArgumentException('Value must be a whole integer paisa string.');
+        }
+
+        $digits = ltrim($matches[2], '0');
+
+        if ($digits === '') {
+            return '0';
+        }
+
+        return ($matches[1] === '-' ? '-' : '').$digits;
     }
 
     private static function compareUnsignedDigitStrings(string $left, string $right): int

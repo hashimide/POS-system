@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -86,6 +87,36 @@ class User extends Authenticatable
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Get the shifts opened by this user.
+     *
+     * @return HasMany<Shift, $this>
+     */
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class);
+    }
+
+    /**
+     * Get the shifts closed by this user.
+     *
+     * @return HasMany<Shift, $this>
+     */
+    public function closedShifts(): HasMany
+    {
+        return $this->hasMany(Shift::class, 'closed_by');
+    }
+
+    /**
+     * Get the cash movements recorded by this user.
+     *
+     * @return HasMany<CashMovement, $this>
+     */
+    public function cashMovements(): HasMany
+    {
+        return $this->hasMany(CashMovement::class);
     }
 
     public function isActive(): bool
