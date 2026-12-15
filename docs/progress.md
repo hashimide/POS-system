@@ -20,3 +20,4 @@ date | stage | slug | note
 2026-12-15 | shipped | phase-0-foundation | closed out plan.md, review.md, and CHANGELOG.md
 2026-12-15 | planned | phase-1-tenancy-access | Large
 2026-12-15 | built | phase-1-tenancy-access | task 1: Add PostgreSQL migrations for tenants, branches, and users tenancy/role columns
+2026-12-15 | built | phase-1-tenancy-access | task 2: Add enums, TenantContext, TenantScope, models, and factories
