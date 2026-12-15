@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\ProductVariant;
+use App\Models\Scopes\TenantScope;
 use App\Models\User;
 use App\Models\VariantPack;
 use App\Models\Vendor;
@@ -176,8 +177,8 @@ class CreateDraftGoodsReceipt
 
             $variant = ProductVariant::withoutTenantScope()
                 ->with([
-                    'product' => fn ($query) => $query->withoutTenantScope(),
-                    'unit' => fn ($query) => $query->withoutTenantScope(),
+                    'product' => fn ($query) => $query->withoutGlobalScope(TenantScope::class),
+                    'unit' => fn ($query) => $query->withoutGlobalScope(TenantScope::class),
                 ])
                 ->where('tenant_id', $tenantId)
                 ->whereKey((int) $itemValidated['variant_id'])
