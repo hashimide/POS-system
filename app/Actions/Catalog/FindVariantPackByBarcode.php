@@ -26,7 +26,7 @@ class FindVariantPackByBarcode
             $query = VariantPack::query()
                 ->where('tenant_id', $actor->tenant_id)
                 ->whereNotNull('barcode')
-                ->whereRaw('lower(barcode) = ?', [mb_strtolower($trimmed, 'UTF-8')])
+                ->whereRaw('lower(barcode) = lower(?)', [$trimmed])
                 ->with(['variant.product', 'variant.unit']);
 
             if ($onlyActive) {

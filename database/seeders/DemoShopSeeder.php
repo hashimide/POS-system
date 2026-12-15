@@ -163,7 +163,7 @@ class DemoShopSeeder extends Seeder
                 fn ($query) => $query->whereNull('parent_id'),
                 fn ($query) => $query->where('parent_id', $parent->getKey()),
             )
-            ->whereRaw('lower(name) = ?', [mb_strtolower($name, 'UTF-8')])
+            ->whereRaw('lower(name) = lower(?)', [$name])
             ->first();
 
         if ($existing !== null) {
@@ -216,7 +216,7 @@ class DemoShopSeeder extends Seeder
         $existing = ProductVariant::withoutTenantScope()
             ->where('tenant_id', $tenant->getKey())
             ->where('product_id', $product->getKey())
-            ->whereRaw('lower(name) = ?', [mb_strtolower($name, 'UTF-8')])
+            ->whereRaw('lower(name) = lower(?)', [$name])
             ->first();
 
         if ($existing !== null) {
@@ -246,7 +246,7 @@ class DemoShopSeeder extends Seeder
         $existing = VariantPack::withoutTenantScope()
             ->where('tenant_id', $tenant->getKey())
             ->where('variant_id', $variant->getKey())
-            ->whereRaw('lower(name) = ?', [mb_strtolower($name, 'UTF-8')])
+            ->whereRaw('lower(name) = lower(?)', [$name])
             ->first();
 
         if ($existing !== null) {

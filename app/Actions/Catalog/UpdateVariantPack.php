@@ -8,6 +8,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\VariantPack;
 use App\Support\Quantity;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -36,6 +37,10 @@ class UpdateVariantPack
             $normalized['barcode'] = $trimmedBarcode === '' ? null : $trimmedBarcode;
         }
 
+        if (is_string($normalized['is_active'] ?? null) && trim($normalized['is_active']) === '') {
+            $normalized['is_active'] = null;
+        }
+
         $validated = Validator::make($normalized, [
             'name' => ['required', 'string', 'max:255'],
             'barcode' => ['nullable', 'string', 'max:128'],
@@ -45,70 +50,72 @@ class UpdateVariantPack
         $pricePaisa = $this->parsePricePaisa($input['price_paisa'] ?? null);
         $rawBaseQuantity = $input['base_quantity'] ?? null;
 
-        return DB::transaction(function () use ($actor, $pack, $validated, $normalized, $pricePaisa, $rawBaseQuantity): VariantPack {
-            Tenant::query()->whereKey($actor->tenant_id)->lockForUpdate()->firstOrFail();
+        return app(TenantContext::class)->runFor($actor->tenant_id, function () use ($actor, $pack, $validated, $normalized, $pricePaisa, $rawBaseQuantity): VariantPack {
+            return DB::transaction(function () use ($actor, $pack, $validated, $normalized, $pricePaisa, $rawBaseQuantity): VariantPack {
+                Tenant::query()->whereKey($actor->tenant_id)->lockForUpdate()->firstOrFail();
 
-            $freshPack = VariantPack::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->whereKey($pack->getKey())
-                ->firstOrFail();
-
-            $variant = ProductVariant::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->whereKey($freshPack->variant_id)
-                ->firstOrFail();
-
-            $unit = Unit::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->whereKey($variant->unit_id)
-                ->firstOrFail();
-
-            $baseQuantity = $this->normalizeBaseQuantity($rawBaseQuantity, $unit->allows_decimal);
-
-            $duplicateName = VariantPack::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->where('variant_id', $freshPack->variant_id)
-                ->whereKeyNot($freshPack->getKey())
-                ->whereRaw('lower(name) = ?', [mb_strtolower($validated['name'], 'UTF-8')])
-                ->exists();
-
-            if ($duplicateName) {
-                throw ValidationException::withMessages([
-                    'name' => __('messages.duplicate_pack_name'),
-                ]);
-            }
-
-            $targetBarcode = array_key_exists('barcode', $normalized)
-                ? ($validated['barcode'] ?? null)
-                : $freshPack->barcode;
-
-            if ($targetBarcode !== null) {
-                $duplicateBarcode = VariantPack::withoutTenantScope()
+                $freshPack = VariantPack::withoutTenantScope()
                     ->where('tenant_id', $actor->tenant_id)
+                    ->whereKey($pack->getKey())
+                    ->firstOrFail();
+
+                $variant = ProductVariant::withoutTenantScope()
+                    ->where('tenant_id', $actor->tenant_id)
+                    ->whereKey($freshPack->variant_id)
+                    ->firstOrFail();
+
+                $unit = Unit::withoutTenantScope()
+                    ->where('tenant_id', $actor->tenant_id)
+                    ->whereKey($variant->unit_id)
+                    ->firstOrFail();
+
+                $baseQuantity = $this->normalizeBaseQuantity($rawBaseQuantity, $unit->allows_decimal);
+
+                $duplicateName = VariantPack::withoutTenantScope()
+                    ->where('tenant_id', $actor->tenant_id)
+                    ->where('variant_id', $freshPack->variant_id)
                     ->whereKeyNot($freshPack->getKey())
-                    ->whereNotNull('barcode')
-                    ->whereRaw('lower(barcode) = ?', [mb_strtolower($targetBarcode, 'UTF-8')])
+                    ->whereRaw('lower(name) = lower(?)', [$validated['name']])
                     ->exists();
 
-                if ($duplicateBarcode) {
+                if ($duplicateName) {
                     throw ValidationException::withMessages([
-                        'barcode' => __('messages.duplicate_barcode'),
+                        'name' => __('messages.duplicate_pack_name'),
                     ]);
                 }
-            }
 
-            $freshPack->name = $validated['name'];
-            $freshPack->base_quantity = $baseQuantity;
-            $freshPack->price_paisa = $pricePaisa;
-            $freshPack->barcode = $targetBarcode;
+                $targetBarcode = array_key_exists('barcode', $normalized)
+                    ? ($validated['barcode'] ?? null)
+                    : $freshPack->barcode;
 
-            if (array_key_exists('is_active', $validated) && $validated['is_active'] !== null) {
-                $freshPack->is_active = (bool) $validated['is_active'];
-            }
+                if ($targetBarcode !== null) {
+                    $duplicateBarcode = VariantPack::withoutTenantScope()
+                        ->where('tenant_id', $actor->tenant_id)
+                        ->whereKeyNot($freshPack->getKey())
+                        ->whereNotNull('barcode')
+                        ->whereRaw('lower(barcode) = lower(?)', [$targetBarcode])
+                        ->exists();
 
-            $freshPack->save();
+                    if ($duplicateBarcode) {
+                        throw ValidationException::withMessages([
+                            'barcode' => __('messages.duplicate_barcode'),
+                        ]);
+                    }
+                }
 
-            return $freshPack->refresh();
+                $freshPack->name = $validated['name'];
+                $freshPack->base_quantity = $baseQuantity;
+                $freshPack->price_paisa = $pricePaisa;
+                $freshPack->barcode = $targetBarcode;
+
+                if (array_key_exists('is_active', $validated) && $validated['is_active'] !== null) {
+                    $freshPack->is_active = (bool) $validated['is_active'];
+                }
+
+                $freshPack->save();
+
+                return $freshPack->refresh();
+            });
         });
     }
 
