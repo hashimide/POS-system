@@ -16,12 +16,21 @@
 
 ## Stack
 
-- **Backend:** Laravel (latest stable, PHP 8.3+), built backend-first
+- **Backend:** Laravel 12 (PHP 8.4 in Docker), built backend-first
 - **Database:** PostgreSQL 16 (tests run against real PostgreSQL `pos_testing`, never SQLite)
 - **Frontend:** Inertia.js + React + Tailwind CSS + Vite (`laravel/react-starter-kit`, public registration disabled)
 - **Local environment:** Docker Compose (`compose.yaml`, `docker/php/Dockerfile`, `postgres:16-alpine`)
-- **Testing & style:** Pest, Laravel Pint, GitHub Actions CI
+- **Testing & style:** Pest 4, Laravel Pint, GitHub Actions CI
 - **Target scale:** Multi-tenant SaaS for small-to-medium shops; MVP serves 1 shop, 1 branch on localhost
+
+## Local commands (Docker)
+
+- Boot stack: `docker compose up -d`
+- Run tests (Pest): `docker compose exec -T app php artisan test`
+- Check / fix PHP style (Pint): `docker compose exec -T app ./vendor/bin/pint --test` (or `./vendor/bin/pint`)
+- Build frontend (Vite): `docker compose exec -T app npm run build`
+- Type-check frontend: `docker compose exec -T app npx tsc --noEmit`
+- Windows Docker note: `vendor/` and `node_modules/` live on a Windows bind mount; avoid unnecessary full `npm install` / `composer install` runs inside the container unless dependencies change.
 
 ## Architecture & folders
 
