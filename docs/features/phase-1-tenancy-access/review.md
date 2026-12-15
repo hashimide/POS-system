@@ -29,3 +29,18 @@
 - **P2 Polish (not auto-fixed unless requested):**
   6. `app/Http/Middleware/ResolveTenantContext.php:25-29` — Does not clear stale `TenantContext` on guest requests.
   7. `app/Actions/{Branches,Staff}/*.php` — Concurrent duplicate branch names or staff emails throw unhandled HTTP 500 `UniqueConstraintViolationException` instead of 422 `ValidationException` (DB integrity still enforced).
+
+---
+
+## Round 2 (after `edbc318`)
+
+### Judge — `[MERGE READY]`
+- All 4 Round 1 must-fix items verified resolved with no regressions.
+
+### Breaker — `PASS — 0 P0, 0 P1 remaining`
+- **P0 #1 (`bootstrap/app.php`)**: Verified resolved (`prependToPriorityList(SubstituteBindings::class, ResolveTenantContext::class)`).
+- **P1 #2 (`User::hasActiveAccess()`, Policies)**: Verified resolved.
+- **P1 #3 (`PasswordResetLinkController`, `NewPasswordController`, `DeactivateStaffUser`)**: Verified resolved.
+- **P1 #4 (`DeactivateStaffUser`, `UpdateStaffUser`, `ActivateStaffUser` row locking & fresh reload)**: Verified resolved.
+- **P1 #5 (`BelongsToTenant` immutability/context guards, `Branch`/`Tenant` `$fillable`, `DemoShopSeeder`)**: Verified resolved.
+- **Remaining optional polish (P2 / nits):** P2 #6 (clear stale `TenantContext` on guest requests), P2 #7 (map concurrent `UniqueConstraintViolationException` to 422 `ValidationException`), unused `resources/js/components/delete-user.tsx`, and unused `messages.cannot_deactivate_self` key in `UserPolicy::deactivate`.
