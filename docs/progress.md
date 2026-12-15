@@ -43,3 +43,4 @@ date | stage | slug | note
 2026-12-15 | planned | phase-3-stock-grn | Large
 2026-12-15 | built | phase-3-stock-grn | task 1: Add PostgreSQL migrations for stock, GRN, and document counters and sync ROADMAP
 2026-12-15 | built | phase-3-stock-grn | task 2: Add Phase 3 enums and float-free BCMath Quantity and Cost helpers
+2026-12-15 | built | phase-3-stock-grn | task 3: Add Phase 3 tenant-scoped models, immutability hooks, inverse relations, and factories

@@ -114,6 +114,56 @@ class Tenant extends Model
         return $this->hasMany(Vendor::class);
     }
 
+    /**
+     * Get the document counters belonging to this tenant.
+     *
+     * @return HasMany<DocumentCounter, $this>
+     */
+    public function documentCounters(): HasMany
+    {
+        return $this->hasMany(DocumentCounter::class);
+    }
+
+    /**
+     * Get the goods receipts belonging to this tenant.
+     *
+     * @return HasMany<GoodsReceipt, $this>
+     */
+    public function goodsReceipts(): HasMany
+    {
+        return $this->hasMany(GoodsReceipt::class);
+    }
+
+    /**
+     * Get the goods receipt items belonging to this tenant.
+     *
+     * @return HasMany<GoodsReceiptItem, $this>
+     */
+    public function goodsReceiptItems(): HasMany
+    {
+        return $this->hasMany(GoodsReceiptItem::class);
+    }
+
+    /**
+     * Get the branch stock records belonging to this tenant.
+     *
+     * @return HasMany<BranchStock, $this>
+     */
+    public function branchStock(): HasMany
+    {
+        return $this->hasMany(BranchStock::class);
+    }
+
+    /**
+     * Get the stock movements belonging to this tenant.
+     *
+     * @return HasMany<StockMovement, $this>
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === TenantStatus::Active;
