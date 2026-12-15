@@ -52,3 +52,5 @@ date | stage | slug | note
 2026-12-16 | shipped | phase-3-stock-grn | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
 
 2026-12-16 | planned | phase-4a-shifts | Risky
+
+2026-12-16 | built | phase-4a-shifts | task 1: Add PostgreSQL migrations for shifts and cash_movements with triggers and sync ROADMAP
