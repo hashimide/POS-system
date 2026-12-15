@@ -3,7 +3,7 @@
 - **Slug:** phase-0-foundation
 - **Size:** Medium (chosen by user)
 - **Size reason:** Foundation scaffold (Laravel + React starter kit, Docker + PostgreSQL, Pest, Pint, CI) with no custom business tables or role policies yet.
-- **Status:** building
+- **Status:** built
 - **Created:** 2026-12-15
 - **Files:** spec.md | design.md: N/A | tasks.md
 
