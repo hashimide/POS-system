@@ -309,9 +309,9 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 ### Phase 3 — Stock & GRN (`phase-3-stock-grn`)
 *Goal: Receive stock via GRN, track immutable ledger, and calculate weighted average cost.*
-- [ ] `goods_receipts`, `goods_receipt_items`, `branch_stock`, `stock_movements`, `document_counters`
-- [ ] Draft GRN creation/editing and atomic `PostGoodsReceipt` action (gap-free `grn_no`, stock increment, ledger rows, 4-decimal weighted average cost)
-- [ ] `AdjustStock` manual adjustment action (with mandatory note) & immutability enforcement on posted GRNs
+- [x] `goods_receipts`, `goods_receipt_items`, `branch_stock`, `stock_movements`, `document_counters`
+- [x] Draft GRN creation/editing and atomic `PostGoodsReceipt` action (gap-free `grn_no`, stock increment, ledger rows, 4-decimal weighted average cost)
+- [x] `AdjustStock` manual adjustment action (with mandatory note) & immutability enforcement on posted GRNs
 - **Done when:** Posting a GRN and adjusting stock update balances, ledger, and weighted average cost accurately in tests.
 
 ### Phase 4 — Shifts & Checkout (`phase-4-shifts-checkout`)
