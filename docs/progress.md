@@ -50,3 +50,5 @@ date | stage | slug | note
 2026-12-15 | tested | phase-3-stock-grn | pass (269 passed, Pint + tsc + build pass)
 2026-12-16 | reviewed | phase-3-stock-grn | clean (Judge MERGE READY, Breaker PASS; 1 P1 + 1 Judge must-fix resolved in ab45bb7)
 2026-12-16 | shipped | phase-3-stock-grn | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
+
+2026-12-16 | planned | phase-4a-shifts | Risky
