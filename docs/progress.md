@@ -7,3 +7,5 @@ date | stage | slug | note
 2026-12-15 | wip | phase-0-foundation | task 3 partial: configured pgsql + Asia/Karachi (.env.example, config/app.php, config/database.php, phpunit.xml); next: .gitkeep placeholders, FoundationEnvironmentTest, .env + migrate + Pest, then tasks 4-6
 
 2026-12-15 | built | phase-0-foundation | task 3: Added app/{Actions,Policies,Support}/.gitkeep and FoundationEnvironmentTest; verified pgsql + pos_testing + Asia/Karachi (28 passed)
+
+2026-12-15 | built | phase-0-foundation | task 4: Disabled public self-registration in routes and UI, removed starter registration controller/page/test, added RegistrationDisabledTest (7 auth tests passed)
