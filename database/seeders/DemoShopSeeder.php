@@ -16,24 +16,33 @@ class DemoShopSeeder extends Seeder
      */
     public function run(): void
     {
-        $tenant = Tenant::query()->firstOrCreate(
-            ['name' => 'Demo General Store'],
-            ['status' => TenantStatus::Active],
-        );
+        $tenant = Tenant::query()
+            ->where('name', 'Demo General Store')
+            ->first();
 
-        $branch = Branch::withoutTenantScope()->firstOrCreate(
-            [
-                'tenant_id' => $tenant->getKey(),
-                'name' => 'Main Branch',
-            ],
-            [
-                'address' => 'Plot 12, Sample Market Road, Demo City',
-                'timezone' => 'Asia/Karachi',
-                'receipt_header' => 'Demo General Store — Main Branch',
-                'receipt_footer' => 'Thank you for shopping with us!',
-                'is_active' => true,
-            ],
-        );
+        if ($tenant === null) {
+            $tenant = new Tenant;
+            $tenant->name = 'Demo General Store';
+            $tenant->status = TenantStatus::Active;
+            $tenant->save();
+        }
+
+        $branch = Branch::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('name', 'Main Branch')
+            ->first();
+
+        if ($branch === null) {
+            $branch = new Branch;
+            $branch->tenant_id = $tenant->getKey();
+            $branch->name = 'Main Branch';
+            $branch->address = 'Plot 12, Sample Market Road, Demo City';
+            $branch->timezone = 'Asia/Karachi';
+            $branch->receipt_header = 'Demo General Store — Main Branch';
+            $branch->receipt_footer = 'Thank you for shopping with us!';
+            $branch->is_active = true;
+            $branch->save();
+        }
 
         $staffAccounts = [
             [

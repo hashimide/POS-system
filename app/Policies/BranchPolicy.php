@@ -9,7 +9,7 @@ class BranchPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isActive();
+        return $user->hasActiveAccess();
     }
 
     public function view(User $user, Branch $branch): bool

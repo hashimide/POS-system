@@ -33,6 +33,10 @@ class CreateStaffUser
             $normalized['role'] = $normalized['role']->value;
         }
 
+        if (array_key_exists('branch_id', $normalized) && $normalized['branch_id'] === '') {
+            $normalized['branch_id'] = null;
+        }
+
         $validated = Validator::make($normalized, [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
@@ -42,7 +46,7 @@ class CreateStaffUser
         ])->validate();
 
         $role = UserRole::from($validated['role']);
-        $branchId = $validated['branch_id'] ?? null;
+        $branchId = isset($validated['branch_id']) ? (int) $validated['branch_id'] : null;
 
         if ($role->requiresBranch() && $branchId === null) {
             throw ValidationException::withMessages([

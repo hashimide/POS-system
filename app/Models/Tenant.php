@@ -20,7 +20,6 @@ class Tenant extends Model
      */
     protected $fillable = [
         'name',
-        'status',
     ];
 
     /**

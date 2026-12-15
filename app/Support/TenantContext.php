@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Tenant;
+use InvalidArgumentException;
 
 class TenantContext
 {
@@ -10,7 +11,19 @@ class TenantContext
 
     public function set(int|Tenant $tenant): void
     {
-        $this->tenantId = $tenant instanceof Tenant ? (int) $tenant->getKey() : $tenant;
+        $rawId = $tenant instanceof Tenant ? $tenant->getKey() : $tenant;
+
+        if (! is_int($rawId) && ! (is_string($rawId) && ctype_digit($rawId))) {
+            throw new InvalidArgumentException('TenantContext requires a persisted positive tenant ID.');
+        }
+
+        $tenantId = (int) $rawId;
+
+        if ($tenantId <= 0) {
+            throw new InvalidArgumentException('TenantContext requires a persisted positive tenant ID.');
+        }
+
+        $this->tenantId = $tenantId;
     }
 
     public function id(): ?int
