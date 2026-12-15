@@ -29,3 +29,5 @@ date | stage | slug | note
 2026-12-15 | reviewed | phase-1-tenancy-access | clean (Judge MERGE READY, Breaker PASS; 1 P0 + 4 P1 + 4 Judge fixes in edbc318)
 2026-12-15 | shipped | phase-1-tenancy-access | closed out plan.md, review.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
 2026-12-15 | planned | phase-2-catalog-vendors | Large
+
+2026-12-15 | built | phase-2-catalog-vendors | task 1: Add PostgreSQL migrations for catalog and vendors and sync vendors.is_active in ROADMAP
