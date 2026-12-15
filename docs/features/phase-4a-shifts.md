@@ -102,7 +102,7 @@
 - [ ] AC7: Localization keys exist with exact parity across `lang/{en,ur-Latn,ur}/messages.php`, `docs/ROADMAP.md` §6 and §14 are synced, and Pest + Pint pass cleanly against PostgreSQL.
 
 ## Ordered tasks (1 commit each)
-- [ ] 1. Add PostgreSQL migrations for `shifts` and `cash_movements` with triggers and sync `docs/ROADMAP.md` — files: `database/migrations/2026_12_16_000016_create_shifts_table.php`, `database/migrations/2026_12_16_000017_create_cash_movements_table.php`, `docs/ROADMAP.md`, `tests/Feature/Shifts/ShiftSchemaTest.php` — covers: AC1
+- [x] 1. Add PostgreSQL migrations for `shifts` and `cash_movements` with triggers and sync `docs/ROADMAP.md` — files: `database/migrations/2026_12_16_000016_create_shifts_table.php`, `database/migrations/2026_12_16_000017_create_cash_movements_table.php`, `docs/ROADMAP.md`, `tests/Feature/Shifts/ShiftSchemaTest.php` — covers: AC1
 - [ ] 2. Add `CashMovementDirection` enum and float-free paisa parsing/checked integer arithmetic helpers on `Money` — files: `app/Enums/CashMovementDirection.php`, `app/Support/Money.php`, `tests/Unit/Support/MoneyTest.php` — covers: AC2
 - [ ] 3. Add `Shift` and `CashMovement` models, immutability hooks, inverse relations, and factories — files: `app/Models/Shift.php`, `app/Models/CashMovement.php`, `app/Models/Tenant.php`, `app/Models/Branch.php`, `app/Models/User.php`, `database/factories/ShiftFactory.php`, `database/factories/CashMovementFactory.php`, `tests/Feature/Shifts/ShiftModelsTest.php` — covers: AC1, AC6
 - [ ] 4. Add `ShiftPolicy` and `CashMovementPolicy` with full RBAC, branch, tenant, and active-status tests — files: `app/Policies/ShiftPolicy.php`, `app/Policies/CashMovementPolicy.php`, `tests/Feature/Shifts/ShiftPoliciesTest.php` — covers: AC6
