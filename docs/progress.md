@@ -46,3 +46,4 @@ date | stage | slug | note
 2026-12-15 | built | phase-3-stock-grn | task 3: Add Phase 3 tenant-scoped models, immutability hooks, inverse relations, and factories
 2026-12-15 | built | phase-3-stock-grn | task 4: Add GoodsReceiptPolicy, BranchStockPolicy, and StockMovementPolicy
 2026-12-15 | built | phase-3-stock-grn | task 5: Add NextDocumentNumber, Purchasing GRN Actions, and Phase 3 localization keys
+2026-12-15 | built | phase-3-stock-grn | task 6: Add AdjustStock action and extend DemoShopSeeder with idempotent opening GRN

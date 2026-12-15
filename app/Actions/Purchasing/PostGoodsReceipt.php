@@ -11,6 +11,7 @@ use App\Models\BranchStock;
 use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\ProductVariant;
+use App\Models\Scopes\TenantScope;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\VariantPack;
@@ -105,8 +106,8 @@ class PostGoodsReceipt
                 foreach ($items as $index => $item) {
                     $variant = ProductVariant::withoutTenantScope()
                         ->with([
-                            'product' => fn ($query) => $query->withoutTenantScope(),
-                            'unit' => fn ($query) => $query->withoutTenantScope(),
+                            'product' => fn ($query) => $query->withoutGlobalScope(TenantScope::class),
+                            'unit' => fn ($query) => $query->withoutGlobalScope(TenantScope::class),
                         ])
                         ->where('tenant_id', $actor->tenant_id)
                         ->whereKey($item->variant_id)
