@@ -58,3 +58,5 @@ date | stage | slug | note
 2026-12-16 | built | phase-4a-shifts | task 2: Add CashMovementDirection enum and float-free Money paisa helpers
 
 2026-12-16 | built | phase-4a-shifts | task 3: Add Shift and CashMovement models, immutability hooks, inverse relations, and factories
+
+2026-12-16 | built | phase-4a-shifts | task 4: Add ShiftPolicy and CashMovementPolicy with RBAC and tenant isolation tests
