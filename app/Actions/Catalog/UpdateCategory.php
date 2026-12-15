@@ -5,6 +5,7 @@ namespace App\Actions\Catalog;
 use App\Models\Category;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -27,85 +28,90 @@ class UpdateCategory
             $normalized['name'] = trim($normalized['name']);
         }
 
+        if (is_string($normalized['parent_id'] ?? null) && trim($normalized['parent_id']) === '') {
+            $normalized['parent_id'] = null;
+        }
+
         $validated = Validator::make($normalized, [
             'name' => ['required', 'string', 'max:255'],
             'parent_id' => ['nullable', 'integer'],
         ])->validate();
 
-        return DB::transaction(function () use ($actor, $category, $validated): Category {
-            Tenant::query()->whereKey($actor->tenant_id)->lockForUpdate()->firstOrFail();
+        return app(TenantContext::class)->runFor($actor->tenant_id, function () use ($actor, $category, $validated): Category {
+            return DB::transaction(function () use ($actor, $category, $validated): Category {
+                Tenant::query()->whereKey($actor->tenant_id)->lockForUpdate()->firstOrFail();
 
-            $freshCategory = Category::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->whereKey($category->getKey())
-                ->firstOrFail();
-
-            $targetParentId = array_key_exists('parent_id', $validated)
-                ? $validated['parent_id']
-                : $freshCategory->parent_id;
-
-            if ($targetParentId !== null) {
-                $targetParentId = (int) $targetParentId;
-                $categoryId = (int) $freshCategory->getKey();
-
-                if ($targetParentId === $categoryId) {
-                    throw ValidationException::withMessages([
-                        'parent_id' => __('messages.category_parent_cycle'),
-                    ]);
-                }
-
-                $parentMap = Category::withoutTenantScope()
+                $freshCategory = Category::withoutTenantScope()
                     ->where('tenant_id', $actor->tenant_id)
-                    ->pluck('parent_id', 'id');
+                    ->whereKey($category->getKey())
+                    ->firstOrFail();
 
-                if (! $parentMap->has($targetParentId)) {
-                    throw ValidationException::withMessages([
-                        'parent_id' => __('messages.invalid_parent_category_for_tenant'),
-                    ]);
-                }
+                $targetParentId = array_key_exists('parent_id', $validated)
+                    ? ($validated['parent_id'] === null ? null : (int) $validated['parent_id'])
+                    : $freshCategory->parent_id;
 
-                $cursor = $targetParentId;
-                $visited = [];
+                if ($targetParentId !== null) {
+                    $categoryId = (int) $freshCategory->getKey();
 
-                while ($cursor !== null) {
-                    if ($cursor === $categoryId) {
+                    if ($targetParentId === $categoryId) {
                         throw ValidationException::withMessages([
                             'parent_id' => __('messages.category_parent_cycle'),
                         ]);
                     }
 
-                    if (isset($visited[$cursor])) {
-                        break;
+                    $parentMap = Category::withoutTenantScope()
+                        ->where('tenant_id', $actor->tenant_id)
+                        ->pluck('parent_id', 'id');
+
+                    if (! $parentMap->has($targetParentId)) {
+                        throw ValidationException::withMessages([
+                            'parent_id' => __('messages.invalid_parent_category_for_tenant'),
+                        ]);
                     }
 
-                    $visited[$cursor] = true;
-                    $nextParent = $parentMap->get($cursor);
-                    $cursor = $nextParent === null ? null : (int) $nextParent;
+                    $cursor = $targetParentId;
+                    $visited = [];
+
+                    while ($cursor !== null) {
+                        if ($cursor === $categoryId) {
+                            throw ValidationException::withMessages([
+                                'parent_id' => __('messages.category_parent_cycle'),
+                            ]);
+                        }
+
+                        if (isset($visited[$cursor])) {
+                            break;
+                        }
+
+                        $visited[$cursor] = true;
+                        $nextParent = $parentMap->get($cursor);
+                        $cursor = $nextParent === null ? null : (int) $nextParent;
+                    }
                 }
-            }
 
-            $duplicateExists = Category::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->whereKeyNot($freshCategory->getKey())
-                ->when(
-                    $targetParentId === null,
-                    fn ($query) => $query->whereNull('parent_id'),
-                    fn ($query) => $query->where('parent_id', $targetParentId),
-                )
-                ->whereRaw('lower(name) = ?', [mb_strtolower($validated['name'], 'UTF-8')])
-                ->exists();
+                $duplicateExists = Category::withoutTenantScope()
+                    ->where('tenant_id', $actor->tenant_id)
+                    ->whereKeyNot($freshCategory->getKey())
+                    ->when(
+                        $targetParentId === null,
+                        fn ($query) => $query->whereNull('parent_id'),
+                        fn ($query) => $query->where('parent_id', $targetParentId),
+                    )
+                    ->whereRaw('lower(name) = lower(?)', [$validated['name']])
+                    ->exists();
 
-            if ($duplicateExists) {
-                throw ValidationException::withMessages([
-                    'name' => __('messages.duplicate_category_name'),
-                ]);
-            }
+                if ($duplicateExists) {
+                    throw ValidationException::withMessages([
+                        'name' => __('messages.duplicate_category_name'),
+                    ]);
+                }
 
-            $freshCategory->name = $validated['name'];
-            $freshCategory->parent_id = $targetParentId;
-            $freshCategory->save();
+                $freshCategory->name = $validated['name'];
+                $freshCategory->parent_id = $targetParentId;
+                $freshCategory->save();
 
-            return $freshCategory->refresh();
+                return $freshCategory->refresh();
+            });
         });
     }
 }
