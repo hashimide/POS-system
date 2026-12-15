@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,17 @@ class NewPasswordController extends Controller
             'email' => 'required|email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+
+        $user = User::withoutTenantScope()
+            ->with('tenant')
+            ->where('email', $request->string('email')->toString())
+            ->first();
+
+        if ($user === null || ! $user->hasActiveAccess()) {
+            throw ValidationException::withMessages([
+                'email' => [__(Password::INVALID_TOKEN)],
+            ]);
+        }
 
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the

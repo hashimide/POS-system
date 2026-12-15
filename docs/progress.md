@@ -18,3 +18,13 @@ date | stage | slug | note
 
 2026-12-15 | reviewed | phase-0-foundation | clean (Judge MERGE READY, Breaker PASS; 3 TS + 2 P1 security fixes in dd78195)
 2026-12-15 | shipped | phase-0-foundation | closed out plan.md, review.md, and CHANGELOG.md
+2026-12-15 | planned | phase-1-tenancy-access | Large
+2026-12-15 | built | phase-1-tenancy-access | task 1: Add PostgreSQL migrations for tenants, branches, and users tenancy/role columns
+2026-12-15 | built | phase-1-tenancy-access | task 2: Add enums, TenantContext, TenantScope, models, and factories
+2026-12-15 | built | phase-1-tenancy-access | task 3: Add ResolveTenantContext middleware, active login checks, disable self-delete, and add localization keys
+2026-12-15 | built | phase-1-tenancy-access | task 4: Add TenantPolicy, BranchPolicy, and UserPolicy
+2026-12-15 | built | phase-1-tenancy-access | task 5: Add shop settings, branch, and staff management Action classes
+2026-12-15 | built | phase-1-tenancy-access | task 6: Add idempotent DemoShopSeeder and wire DatabaseSeeder
+2026-12-15 | tested | phase-1-tenancy-access | pass (78 passed, Pint + tsc pass)
+2026-12-15 | reviewed | phase-1-tenancy-access | clean (Judge MERGE READY, Breaker PASS; 1 P0 + 4 P1 + 4 Judge fixes in edbc318)
+2026-12-15 | shipped | phase-1-tenancy-access | closed out plan.md, review.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
