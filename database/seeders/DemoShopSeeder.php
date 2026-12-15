@@ -2,17 +2,25 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Catalog\SeedDefaultUnits;
 use App\Enums\TenantStatus;
 use App\Enums\UserRole;
 use App\Models\Branch;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Tenant;
+use App\Models\Unit;
 use App\Models\User;
+use App\Models\VariantPack;
+use App\Models\Vendor;
+use App\Support\TenantContext;
 use Illuminate\Database\Seeder;
 
 class DemoShopSeeder extends Seeder
 {
     /**
-     * Seed a fictional demo shop, branch, and staff accounts idempotently.
+     * Seed a fictional demo shop, branch, staff accounts, catalog, and vendors idempotently.
      */
     public function run(): void
     {
@@ -85,5 +93,202 @@ class DemoShopSeeder extends Seeder
             $user->is_active = true;
             $user->save();
         }
+
+        app(TenantContext::class)->runFor($tenant, function () use ($tenant): void {
+            $this->seedCatalogAndVendors($tenant);
+        });
+    }
+
+    private function seedCatalogAndVendors(Tenant $tenant): void
+    {
+        $units = app(SeedDefaultUnits::class)->execute($tenant)->keyBy('code');
+
+        /** @var Unit $pcsUnit */
+        $pcsUnit = $units->get('pcs');
+        /** @var Unit $kgUnit */
+        $kgUnit = $units->get('kg');
+
+        $stationery = $this->findOrCreateCategory($tenant, 'Stationery');
+        $writingInstruments = $this->findOrCreateCategory($tenant, 'Writing Instruments', $stationery);
+        $groceries = $this->findOrCreateCategory($tenant, 'Groceries');
+
+        $pencil = $this->findOrCreateProduct($tenant, [
+            'code' => 'PRD-0001',
+            'category_id' => $writingInstruments->getKey(),
+            'name' => 'Pencil',
+            'name_ur' => 'پنسل',
+            'track_stock' => true,
+        ]);
+
+        $pencilVariant = $this->findOrCreateVariant($tenant, $pencil, $pcsUnit, 'Default', '24.000');
+
+        $this->findOrCreatePack($tenant, $pencilVariant, 'Piece', '1.000', 1500, '8961000000011');
+        $this->findOrCreatePack($tenant, $pencilVariant, 'Half Pack', '12.000', 17000, '8961000000012');
+        $this->findOrCreatePack($tenant, $pencilVariant, 'Box', '24.000', 32000, '8961000000013');
+
+        $rice = $this->findOrCreateProduct($tenant, [
+            'code' => 'PRD-0002',
+            'category_id' => $groceries->getKey(),
+            'name' => 'Basmati Rice',
+            'name_ur' => 'باسمتی چاول',
+            'track_stock' => true,
+        ]);
+
+        $riceVariant = $this->findOrCreateVariant($tenant, $rice, $kgUnit, 'Loose', '10.000');
+
+        $this->findOrCreatePack($tenant, $riceVariant, '250 g', '0.250', 9500, '8961000000021');
+        $this->findOrCreatePack($tenant, $riceVariant, '1 kg', '1.000', 36000, '8961000000022');
+
+        $this->findOrCreateVendor($tenant, [
+            'code' => 'VND-0001',
+            'name' => 'Demo Stationery Distributors',
+            'phone' => '0300-0000101',
+            'address' => 'Plot 4, Sample Wholesale Market, Demo City',
+        ]);
+
+        $this->findOrCreateVendor($tenant, [
+            'code' => 'VND-0002',
+            'name' => 'Sample Grain Traders',
+            'phone' => '0300-0000102',
+            'address' => 'Shop 9, Demo Grain Mandi, Demo City',
+        ]);
+    }
+
+    private function findOrCreateCategory(Tenant $tenant, string $name, ?Category $parent = null): Category
+    {
+        $existing = Category::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->when(
+                $parent === null,
+                fn ($query) => $query->whereNull('parent_id'),
+                fn ($query) => $query->where('parent_id', $parent->getKey()),
+            )
+            ->whereRaw('lower(name) = lower(?)', [$name])
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $category = new Category;
+        $category->tenant_id = $tenant->getKey();
+        $category->parent_id = $parent?->getKey();
+        $category->name = $name;
+        $category->save();
+
+        return $category;
+    }
+
+    /**
+     * @param  array{code: string, category_id: int, name: string, name_ur: ?string, track_stock: bool}  $attributes
+     */
+    private function findOrCreateProduct(Tenant $tenant, array $attributes): Product
+    {
+        $existing = Product::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('code', $attributes['code'])
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $product = new Product;
+        $product->tenant_id = $tenant->getKey();
+        $product->category_id = $attributes['category_id'];
+        $product->code = $attributes['code'];
+        $product->name = $attributes['name'];
+        $product->name_ur = $attributes['name_ur'];
+        $product->track_stock = $attributes['track_stock'];
+        $product->is_active = true;
+        $product->save();
+
+        return $product;
+    }
+
+    private function findOrCreateVariant(
+        Tenant $tenant,
+        Product $product,
+        Unit $unit,
+        string $name,
+        string $reorderLevel,
+    ): ProductVariant {
+        $existing = ProductVariant::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('product_id', $product->getKey())
+            ->whereRaw('lower(name) = lower(?)', [$name])
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $variant = new ProductVariant;
+        $variant->tenant_id = $tenant->getKey();
+        $variant->product_id = $product->getKey();
+        $variant->unit_id = $unit->getKey();
+        $variant->name = $name;
+        $variant->reorder_level = $reorderLevel;
+        $variant->is_active = true;
+        $variant->save();
+
+        return $variant;
+    }
+
+    private function findOrCreatePack(
+        Tenant $tenant,
+        ProductVariant $variant,
+        string $name,
+        string $baseQuantity,
+        int $pricePaisa,
+        ?string $barcode,
+    ): VariantPack {
+        $existing = VariantPack::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('variant_id', $variant->getKey())
+            ->whereRaw('lower(name) = lower(?)', [$name])
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $pack = new VariantPack;
+        $pack->tenant_id = $tenant->getKey();
+        $pack->variant_id = $variant->getKey();
+        $pack->name = $name;
+        $pack->base_quantity = $baseQuantity;
+        $pack->price_paisa = $pricePaisa;
+        $pack->barcode = $barcode;
+        $pack->is_active = true;
+        $pack->save();
+
+        return $pack;
+    }
+
+    /**
+     * @param  array{code: string, name: string, phone: ?string, address: ?string}  $attributes
+     */
+    private function findOrCreateVendor(Tenant $tenant, array $attributes): Vendor
+    {
+        $existing = Vendor::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('code', $attributes['code'])
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $vendor = new Vendor;
+        $vendor->tenant_id = $tenant->getKey();
+        $vendor->code = $attributes['code'];
+        $vendor->name = $attributes['name'];
+        $vendor->phone = $attributes['phone'];
+        $vendor->address = $attributes['address'];
+        $vendor->is_active = true;
+        $vendor->save();
+
+        return $vendor;
     }
 }

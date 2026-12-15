@@ -28,3 +28,15 @@ date | stage | slug | note
 2026-12-15 | tested | phase-1-tenancy-access | pass (78 passed, Pint + tsc pass)
 2026-12-15 | reviewed | phase-1-tenancy-access | clean (Judge MERGE READY, Breaker PASS; 1 P0 + 4 P1 + 4 Judge fixes in edbc318)
 2026-12-15 | shipped | phase-1-tenancy-access | closed out plan.md, review.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
+2026-12-15 | planned | phase-2-catalog-vendors | Large
+
+2026-12-15 | built | phase-2-catalog-vendors | task 1: Add PostgreSQL migrations for catalog and vendors and sync vendors.is_active in ROADMAP
+2026-12-15 | built | phase-2-catalog-vendors | task 2: Add float-free Money and Quantity helpers
+2026-12-15 | built | phase-2-catalog-vendors | task 3: Add Phase 2 tenant-scoped models, Tenant relationships, and factories
+2026-12-15 | built | phase-2-catalog-vendors | task 4: Add CategoryPolicy, UnitPolicy, ProductPolicy, ProductVariantPolicy, VariantPackPolicy, and VendorPolicy
+2026-12-15 | built | phase-2-catalog-vendors | task 5: Add Category and Unit actions and Phase 2 localization keys
+2026-12-15 | built | phase-2-catalog-vendors | task 6: Add Product, ProductVariant, VariantPack, and FindVariantPackByBarcode actions
+2026-12-15 | built | phase-2-catalog-vendors | task 7: Add Vendor actions and extend DemoShopSeeder with catalog and vendors
+2026-12-15 | tested | phase-2-catalog-vendors | pass (162 passed, Pint + tsc + build pass)
+2026-12-15 | reviewed | phase-2-catalog-vendors | clean (Judge MERGE READY, Breaker PASS; 4 P1 + Judge must-fix resolved in 0928d3b)
+2026-12-15 | shipped | phase-2-catalog-vendors | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
