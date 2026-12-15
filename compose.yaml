@@ -5,8 +5,8 @@ services:
       dockerfile: docker/php/Dockerfile
     working_dir: /var/www/html
     ports:
-      - "${APP_PORT:-8000}:8000"
-      - "${VITE_PORT:-5173}:5173"
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+      - "127.0.0.1:${VITE_PORT:-5173}:5173"
     volumes:
       - .:/var/www/html
     depends_on:
@@ -21,7 +21,7 @@ services:
       POSTGRES_USER: "${DB_USERNAME:-pos}"
       POSTGRES_PASSWORD: "${DB_PASSWORD:-pos_local_secret}"
     ports:
-      - "${FORWARD_DB_PORT:-5432}:5432"
+      - "127.0.0.1:${FORWARD_DB_PORT:-5432}:5432"
     volumes:
       - pgsql-data:/var/lib/postgresql/data
       - ./docker/postgres/init-testing-db.sql:/docker-entrypoint-initdb.d/init-testing-db.sql:ro
