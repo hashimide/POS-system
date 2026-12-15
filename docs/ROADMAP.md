@@ -218,7 +218,7 @@ Every table has `id` and timestamps (`created_at`, `updated_at`). Business table
 | `variant_packs` | `tenant_id`, `variant_id`, `name`, `base_quantity` `numeric(12,3)`, `price_paisa`, `barcode`, `is_active` |
 | `vendors` | `tenant_id`, `code`, `name`, `phone`, `address`, `is_active` |
 | `goods_receipts` | `tenant_id`, `branch_id`, `grn_no`, `vendor_id`, `vendor_invoice_no`, `received_on`, `status`, `posted_by`, `posted_at` |
-| `goods_receipt_items` | `goods_receipt_id`, `variant_id`, `variant_pack_id`, `quantity` `numeric(12,3)`, `base_quantity_per_pack` `numeric(12,3)`, `unit_cost` `numeric(14,4)`, `line_total_paisa` |
+| `goods_receipt_items` | `tenant_id`, `goods_receipt_id`, `variant_id`, `variant_pack_id`, `quantity` `numeric(12,3)`, `base_quantity_per_pack` `numeric(12,3)`, `unit_cost` `numeric(14,4)`, `line_total_paisa` |
 | `branch_stock` | `tenant_id`, `branch_id`, `variant_id`, `quantity` `numeric(12,3)`, `average_cost` `numeric(14,4)` |
 | `stock_movements` | `tenant_id`, `branch_id`, `variant_id`, `type`, `quantity` `numeric(12,3)`, `reference_type`, `reference_id`, `user_id`, `note` |
 | `shifts` | `tenant_id`, `branch_id`, `user_id`, `opened_at`, `closed_at`, `opening_cash_paisa`, `expected_cash_paisa`, `counted_cash_paisa`, `note` |
@@ -388,3 +388,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-11-27 | Multi-tenant + branches from start, Inertia + React (replacing Vue), backend-first Actions, pack sizes, GRN + shifts in MVP, `_paisa` naming, weighted average cost, tax deferred, public registration disabled | Proposed (Hashim) |
 | 2026-12-15 | Consolidated Architecture, Features, Proposed Plan, and Roadmap into `docs/ROADMAP.md`; adopted Docker Compose for local dev and devflow (`CLAUDE.md`, `docs/progress.md`, `docs/features/<slug>/`) | Hashim |
 | 2026-12-15 | Added `is_active` to `vendors` (soft deactivation without hard deletes) and introduced `App\Support\Money` in Phase 2 alongside `variant_packs.price_paisa` | Hashim |
+| 2026-12-15 | Added `tenant_id` to `goods_receipt_items` (composite FKs and fail-closed `BelongsToTenant`), adopted per-pack 4-decimal GRN `unit_cost`, and enforced posted-GRN and `stock_movements` immutability with PostgreSQL triggers | Hashim |
