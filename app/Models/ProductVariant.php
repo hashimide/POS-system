@@ -69,4 +69,34 @@ class ProductVariant extends Model
     {
         return $this->hasMany(VariantPack::class, 'variant_id');
     }
+
+    /**
+     * Get the branch stock balances for this variant.
+     *
+     * @return HasMany<BranchStock, $this>
+     */
+    public function branchStock(): HasMany
+    {
+        return $this->hasMany(BranchStock::class, 'variant_id');
+    }
+
+    /**
+     * Get the stock movements for this variant.
+     *
+     * @return HasMany<StockMovement, $this>
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class, 'variant_id');
+    }
+
+    /**
+     * Get the goods receipt line items for this variant.
+     *
+     * @return HasMany<GoodsReceiptItem, $this>
+     */
+    public function goodsReceiptItems(): HasMany
+    {
+        return $this->hasMany(GoodsReceiptItem::class, 'variant_id');
+    }
 }
