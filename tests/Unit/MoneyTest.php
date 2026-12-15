@@ -81,3 +81,59 @@ it('AC7: formats integer paisa to comma-grouped PKR display strings', function (
     'negative fifty paisa' => [-50, '-Rs 0.50'],
     'negative thousands grouping' => [-125075, '-Rs 1,250.75'],
 ]);
+
+it('AC2: parses whole integer paisa inputs without float arithmetic', function (int|string $input, bool $allowZero, bool $allowNegative, int $expected) {
+    expect(Money::parseWholePaisa($input, allowZero: $allowZero, allowNegative: $allowNegative))->toBe($expected);
+})->with([
+    'int zero allowed' => [0, true, false, 0],
+    'int positive' => [15_000, false, false, 15_000],
+    'int max' => [PHP_INT_MAX, false, false, PHP_INT_MAX],
+    'int min when negative allowed' => [PHP_INT_MIN, false, true, PHP_INT_MIN],
+    'string zero allowed' => ['0', true, false, 0],
+    'string leading zeros' => ['000250', false, false, 250],
+    'string trimmed plus' => [' +750 ', false, false, 750],
+    'string negative when allowed' => ['-450', false, true, -450],
+    'string negative zero when allowed' => ['-0', true, true, 0],
+    'string max int64' => [(string) PHP_INT_MAX, false, false, PHP_INT_MAX],
+    'string min int64' => [(string) PHP_INT_MIN, false, true, PHP_INT_MIN],
+]);
+
+it('AC2: rejects floats, booleans, decimals, disallowed zero/negatives, and int64 overflows in parseWholePaisa', function (mixed $invalid, bool $allowZero, bool $allowNegative) {
+    expect(fn (): int => Money::parseWholePaisa($invalid, allowZero: $allowZero, allowNegative: $allowNegative))
+        ->toThrow(InvalidArgumentException::class);
+})->with([
+    'float zero' => [0.0, true, true],
+    'float positive' => [150.5, true, true],
+    'bool true' => [true, true, true],
+    'bool false' => [false, true, true],
+    'null' => [null, true, true],
+    'array' => [['100'], true, true],
+    'empty string' => ['', true, true],
+    'whitespace string' => ['   ', true, true],
+    'decimal string' => ['100.00', true, true],
+    'comma grouped string' => ['1,000', true, true],
+    'alphabetic string' => ['abc', true, true],
+    'zero disallowed int' => [0, false, false],
+    'zero disallowed string' => ['000', false, false],
+    'negative disallowed int' => [-1, true, false],
+    'negative disallowed string' => ['-1', true, false],
+    'negative zero disallowed when non-negative' => ['-0', true, false],
+    'positive int64 overflow' => ['9223372036854775808', true, true],
+    'negative int64 overflow' => ['-9223372036854775809', true, true],
+]);
+
+it('AC2: performs exact arbitrary-precision and checked int64 paisa addition and subtraction', function () {
+    expect(Money::addPaisa(10_000, '25000', 5_000))->toBe(40_000)
+        ->and(Money::subtractPaisa(40_000, '45000'))->toBe(-5_000)
+        ->and(Money::subtractPaisa(Money::addExact(PHP_INT_MAX, '500'), '500'))->toBe(PHP_INT_MAX)
+        ->and(Money::addPaisa(PHP_INT_MIN, 0))->toBe(PHP_INT_MIN);
+
+    expect(fn (): int => Money::addPaisa(PHP_INT_MAX, 1))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(fn (): int => Money::subtractPaisa(PHP_INT_MIN, 1))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(fn (): string => Money::addExact('10.50', '1'))
+        ->toThrow(InvalidArgumentException::class);
+});

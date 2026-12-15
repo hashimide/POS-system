@@ -54,3 +54,5 @@ date | stage | slug | note
 2026-12-16 | planned | phase-4a-shifts | Risky
 
 2026-12-16 | built | phase-4a-shifts | task 1: Add PostgreSQL migrations for shifts and cash_movements with triggers and sync ROADMAP
+
+2026-12-16 | built | phase-4a-shifts | task 2: Add CashMovementDirection enum and float-free Money paisa helpers
