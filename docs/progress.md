@@ -25,3 +25,4 @@ date | stage | slug | note
 2026-12-15 | built | phase-1-tenancy-access | task 4: Add TenantPolicy, BranchPolicy, and UserPolicy
 2026-12-15 | built | phase-1-tenancy-access | task 5: Add shop settings, branch, and staff management Action classes
 2026-12-15 | built | phase-1-tenancy-access | task 6: Add idempotent DemoShopSeeder and wire DatabaseSeeder
+2026-12-15 | tested | phase-1-tenancy-access | pass (78 passed, Pint + tsc pass)

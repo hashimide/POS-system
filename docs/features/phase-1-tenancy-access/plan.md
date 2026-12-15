@@ -3,7 +3,7 @@
 - **Slug:** phase-1-tenancy-access
 - **Size:** Large (chosen by user)
 - **Size reason:** Adds new database tables/columns (`tenants`, `branches`, `users` tenancy/role columns), introduces roles/permissions and multi-tenant global scoping, and triggers `CLAUDE.md` project risks (Tenant isolation, Access control).
-- **Status:** building
+- **Status:** tested
 - **Created:** 2026-12-15
 - **Files:** spec.md | design.md | tasks.md
 
