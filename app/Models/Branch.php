@@ -88,4 +88,14 @@ class Branch extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    /**
+     * Get the shifts opened in this branch.
+     *
+     * @return HasMany<Shift, $this>
+     */
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class);
+    }
 }
