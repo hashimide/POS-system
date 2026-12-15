@@ -36,3 +36,4 @@ date | stage | slug | note
 2026-12-15 | built | phase-2-catalog-vendors | task 4: Add CategoryPolicy, UnitPolicy, ProductPolicy, ProductVariantPolicy, VariantPackPolicy, and VendorPolicy
 2026-12-15 | built | phase-2-catalog-vendors | task 5: Add Category and Unit actions and Phase 2 localization keys
 2026-12-15 | built | phase-2-catalog-vendors | task 6: Add Product, ProductVariant, VariantPack, and FindVariantPackByBarcode actions
+2026-12-15 | built | phase-2-catalog-vendors | task 7: Add Vendor actions and extend DemoShopSeeder with catalog and vendors
