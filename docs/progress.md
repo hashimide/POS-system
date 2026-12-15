@@ -47,3 +47,4 @@ date | stage | slug | note
 2026-12-15 | built | phase-3-stock-grn | task 4: Add GoodsReceiptPolicy, BranchStockPolicy, and StockMovementPolicy
 2026-12-15 | built | phase-3-stock-grn | task 5: Add NextDocumentNumber, Purchasing GRN Actions, and Phase 3 localization keys
 2026-12-15 | built | phase-3-stock-grn | task 6: Add AdjustStock action and extend DemoShopSeeder with idempotent opening GRN
+2026-12-15 | tested | phase-3-stock-grn | pass (269 passed, Pint + tsc + build pass)
