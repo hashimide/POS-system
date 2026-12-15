@@ -294,10 +294,10 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 ### Phase 1 — Shops, Branches & Access (`phase-1-tenancy-access`)
 *Goal: Multi-tenant isolation and RBAC proven by tests.*
-- [ ] `tenants`, `branches`, and tenant/branch/role columns on `users`
-- [ ] Global tenant query scope + tenant resolution middleware
-- [ ] Role policies (`shop_owner`, `manager`, `cashier`) & staff management actions
-- [ ] Seeded demo shop, branch, owner, manager, and cashier accounts
+- [x] `tenants`, `branches`, and tenant/branch/role columns on `users`
+- [x] Global tenant query scope + tenant resolution middleware
+- [x] Role policies (`shop_owner`, `manager`, `cashier`) & staff management actions
+- [x] Seeded demo shop, branch, owner, manager, and cashier accounts
 - **Done when:** Feature tests prove strict cross-tenant isolation and role boundaries.
 
 ### Phase 2 — Catalog & Vendors (`phase-2-catalog-vendors`)
