@@ -18,3 +18,4 @@ date | stage | slug | note
 
 2026-12-15 | reviewed | phase-0-foundation | clean (Judge MERGE READY, Breaker PASS; 3 TS + 2 P1 security fixes in dd78195)
 2026-12-15 | shipped | phase-0-foundation | closed out plan.md, review.md, and CHANGELOG.md
+2026-12-15 | planned | phase-1-tenancy-access | Large
