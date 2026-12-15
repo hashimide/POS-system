@@ -284,12 +284,12 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 ### Phase 0 — Foundation (`phase-0-foundation`)
 *Goal: Fresh clone runs via Docker on any machine and CI is green.*
-- [ ] Docker dev stack (`compose.yaml`, `docker/php/Dockerfile`, `postgres:16-alpine` with `pos` + `pos_testing`)
-- [ ] Latest Laravel + React starter kit (`laravel/react-starter-kit`), Pest, Laravel Pint
-- [ ] PostgreSQL configured for app & Pest (never SQLite); `Asia/Karachi` default timezone
-- [ ] Public self-registration disabled in backend & UI, verified by Pest
-- [ ] Baseline translation files (`lang/{en,ur-Latn,ur}/messages.php`) & `app/{Actions,Policies,Support}` placeholders
-- [ ] GitHub Actions CI (PostgreSQL 16 + `npm run build` + Pint + Pest) & updated `README.md`
+- [x] Docker dev stack (`compose.yaml`, `docker/php/Dockerfile`, `postgres:16-alpine` with `pos` + `pos_testing`)
+- [x] Latest Laravel + React starter kit (`laravel/react-starter-kit`), Pest, Laravel Pint
+- [x] PostgreSQL configured for app & Pest (never SQLite); `Asia/Karachi` default timezone
+- [x] Public self-registration disabled in backend & UI, verified by Pest
+- [x] Baseline translation files (`lang/{en,ur-Latn,ur}/messages.php`) & `app/{Actions,Policies,Support}` placeholders
+- [x] GitHub Actions CI (PostgreSQL 16 + `npm run build` + Pint + Pest) & updated `README.md`
 - **Done when:** Fresh clone boots in Docker, migrations + Vite build + Pint + Pest pass against PostgreSQL, and CI is green.
 
 ### Phase 1 — Shops, Branches & Access (`phase-1-tenancy-access`)
