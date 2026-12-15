@@ -3,7 +3,7 @@
 - **Slug:** phase-2-catalog-vendors
 - **Size:** Large (chosen by user)
 - **Size reason:** New database tables and migrations (`categories`, `units`, `products`, `product_variants`, `variant_packs`, `vendors`), money column (`price_paisa`) and `Money` helper, role policies, and `CLAUDE.md` tenant isolation and money math risks.
-- **Status:** tested
+- **Status:** reviewed
 - **Created:** 2026-12-15
 - **Files:** spec.md | design.md | tasks.md
 
