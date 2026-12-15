@@ -9,3 +9,5 @@ date | stage | slug | note
 2026-12-15 | built | phase-0-foundation | task 3: Added app/{Actions,Policies,Support}/.gitkeep and FoundationEnvironmentTest; verified pgsql + pos_testing + Asia/Karachi (28 passed)
 
 2026-12-15 | built | phase-0-foundation | task 4: Disabled public self-registration in routes and UI, removed starter registration controller/page/test, added RegistrationDisabledTest (7 auth tests passed)
+
+2026-12-15 | built | phase-0-foundation | task 5: Added lang/{en,ur-Latn,ur}/messages.php scaffold and LocalizationScaffoldTest (4 passed)
