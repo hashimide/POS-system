@@ -3,7 +3,7 @@
 - **Slug:** phase-3-stock-grn
 - **Size:** Large (chosen by user)
 - **Size reason:** New migrations/tables, tenant/branch isolation, weighted average cost money math, row-locking concurrency, and immutability rules
-- **Status:** building
+- **Status:** tested
 - **Created:** 2026-12-15
 - **Files:** spec.md | design.md | tasks.md
 
