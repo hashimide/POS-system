@@ -41,3 +41,4 @@ date | stage | slug | note
 2026-12-15 | reviewed | phase-2-catalog-vendors | clean (Judge MERGE READY, Breaker PASS; 4 P1 + Judge must-fix resolved in 0928d3b)
 2026-12-15 | shipped | phase-2-catalog-vendors | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
 2026-12-15 | planned | phase-3-stock-grn | Large
+2026-12-15 | built | phase-3-stock-grn | task 1: Add PostgreSQL migrations for stock, GRN, and document counters and sync ROADMAP
