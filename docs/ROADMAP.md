@@ -302,9 +302,9 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 ### Phase 2 — Catalog & Vendors (`phase-2-catalog-vendors`)
 *Goal: Register categories, units, products, variants, pack sizes, barcodes, and vendors.*
-- [ ] `categories`, `units`, `products`, `product_variants`, `variant_packs`, `vendors` migrations & models
-- [ ] Per-tenant uniqueness rules (product code, barcode, vendor code) and auto-generated editable codes
-- [ ] CRUD actions & policies (manager/owner only)
+- [x] `categories`, `units`, `products`, `product_variants`, `variant_packs`, `vendors` migrations & models
+- [x] Per-tenant uniqueness rules (product code, barcode, vendor code) and auto-generated editable codes
+- [x] CRUD actions & policies (manager/owner only)
 - **Done when:** The pencil example (piece / half-pack / box with distinct prices & barcodes) and vendor directory pass feature tests.
 
 ### Phase 3 — Stock & GRN (`phase-3-stock-grn`)
