@@ -40,6 +40,9 @@ class UpdateDraftGoodsReceipt
             'vendor_invoice_no' => ['nullable', 'string', 'max:128'],
             'received_on' => ['required', 'string'],
             'items' => ['required', 'array', 'min:1'],
+            'items.*' => ['required', 'array'],
+            'items.*.variant_id' => ['required', 'integer'],
+            'items.*.variant_pack_id' => ['required', 'integer'],
         ], [
             'items.required' => __('messages.goods_receipt_items_required'),
             'items.array' => __('messages.goods_receipt_items_required'),
@@ -176,24 +179,13 @@ class UpdateDraftGoodsReceipt
         $prepared = [];
 
         foreach ($rawItems as $index => $rawItem) {
-            if (! is_array($rawItem)) {
-                throw ValidationException::withMessages([
-                    "items.{$index}" => __('validation.array', ['attribute' => "items.{$index}"]),
-                ]);
-            }
-
-            $itemValidated = Validator::make($rawItem, [
-                'variant_id' => ['required', 'integer'],
-                'variant_pack_id' => ['required', 'integer'],
-            ])->validate();
-
             $variant = ProductVariant::withoutTenantScope()
                 ->with([
                     'product' => fn ($query) => $query->withoutGlobalScope(TenantScope::class),
                     'unit' => fn ($query) => $query->withoutGlobalScope(TenantScope::class),
                 ])
                 ->where('tenant_id', $tenantId)
-                ->whereKey((int) $itemValidated['variant_id'])
+                ->whereKey((int) $rawItem['variant_id'])
                 ->first();
 
             if ($variant === null) {
@@ -223,7 +215,7 @@ class UpdateDraftGoodsReceipt
             $pack = VariantPack::withoutTenantScope()
                 ->where('tenant_id', $tenantId)
                 ->where('variant_id', $variant->getKey())
-                ->whereKey((int) $itemValidated['variant_pack_id'])
+                ->whereKey((int) $rawItem['variant_pack_id'])
                 ->first();
 
             if ($pack === null) {

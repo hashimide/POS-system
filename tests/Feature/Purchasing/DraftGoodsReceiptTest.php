@@ -294,3 +294,61 @@ it('AC2: rejects invalid draft GRN inputs across empty items, inactive entities,
 
     expect(GoodsReceipt::withoutTenantScope()->count())->toBe(0);
 });
+
+it('AC2: reports row-indexed item validation error keys for invalid item variant_id and variant_pack_id', function () {
+    $tenant = Tenant::factory()->active()->create();
+    $branch = Branch::factory()->forTenant($tenant)->create();
+    $owner = User::factory()->forTenant($tenant)->owner()->create();
+    $vendor = Vendor::factory()->forTenant($tenant)->create();
+
+    $category = Category::factory()->forTenant($tenant)->create();
+    $pcsUnit = Unit::factory()->forTenant($tenant)->create(['code' => 'pcs', 'allows_decimal' => false]);
+    $product = Product::factory()->forCategory($category)->create();
+    $variant = ProductVariant::factory()->forProduct($product)->forUnit($pcsUnit)->create();
+    $pack = VariantPack::factory()->forVariant($variant)->create(['base_quantity' => '1.000']);
+
+    $validLine = [
+        'variant_id' => $variant->getKey(),
+        'variant_pack_id' => $pack->getKey(),
+        'quantity' => 1,
+        'unit_cost' => '10.0000',
+    ];
+
+    $invalidRowPayload = [
+        'branch_id' => $branch->getKey(),
+        'vendor_id' => $vendor->getKey(),
+        'received_on' => '2026-12-15',
+        'items' => [
+            $validLine,
+            [
+                'variant_id' => 'not-an-int',
+                'variant_pack_id' => null,
+                'quantity' => 1,
+                'unit_cost' => '10.0000',
+            ],
+        ],
+    ];
+
+    try {
+        app(CreateDraftGoodsReceipt::class)->execute($owner, $invalidRowPayload);
+        $this->fail('Expected ValidationException for CreateDraftGoodsReceipt.');
+    } catch (ValidationException $e) {
+        expect($e->errors())->toHaveKeys(['items.1.variant_id', 'items.1.variant_pack_id'])
+            ->not->toHaveKeys(['variant_id', 'variant_pack_id']);
+    }
+
+    $draft = app(CreateDraftGoodsReceipt::class)->execute($owner, [
+        'branch_id' => $branch->getKey(),
+        'vendor_id' => $vendor->getKey(),
+        'received_on' => '2026-12-15',
+        'items' => [$validLine],
+    ]);
+
+    try {
+        app(UpdateDraftGoodsReceipt::class)->execute($owner, $draft, $invalidRowPayload);
+        $this->fail('Expected ValidationException for UpdateDraftGoodsReceipt.');
+    } catch (ValidationException $e) {
+        expect($e->errors())->toHaveKeys(['items.1.variant_id', 'items.1.variant_pack_id'])
+            ->not->toHaveKeys(['variant_id', 'variant_pack_id']);
+    }
+});

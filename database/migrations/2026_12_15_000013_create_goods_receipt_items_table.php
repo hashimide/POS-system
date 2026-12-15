@@ -51,31 +51,72 @@ return new class extends Migration
         DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION prevent_posted_goods_receipt_item_mutation()
             RETURNS trigger AS $$
+            DECLARE
+                parent_status varchar(32);
+                first_id bigint;
+                second_id bigint;
             BEGIN
-                IF TG_OP IN ('INSERT', 'UPDATE') THEN
-                    IF EXISTS (
-                        SELECT 1
-                        FROM goods_receipts
-                        WHERE id = NEW.goods_receipt_id
-                          AND status = 'posted'
-                    ) THEN
-                        RAISE EXCEPTION 'Items of a posted goods receipt are immutable.' USING ERRCODE = '55000';
-                    END IF;
-                END IF;
+                IF TG_OP = 'INSERT' THEN
+                    SELECT status
+                    INTO parent_status
+                    FROM goods_receipts
+                    WHERE id = NEW.goods_receipt_id
+                    FOR SHARE;
 
-                IF TG_OP IN ('UPDATE', 'DELETE') THEN
-                    IF EXISTS (
-                        SELECT 1
-                        FROM goods_receipts
-                        WHERE id = OLD.goods_receipt_id
-                          AND status = 'posted'
-                    ) THEN
+                    IF parent_status = 'posted' THEN
                         RAISE EXCEPTION 'Items of a posted goods receipt are immutable.' USING ERRCODE = '55000';
                     END IF;
+
+                    RETURN NEW;
                 END IF;
 
                 IF TG_OP = 'DELETE' THEN
+                    SELECT status
+                    INTO parent_status
+                    FROM goods_receipts
+                    WHERE id = OLD.goods_receipt_id
+                    FOR SHARE;
+
+                    IF parent_status = 'posted' THEN
+                        RAISE EXCEPTION 'Items of a posted goods receipt are immutable.' USING ERRCODE = '55000';
+                    END IF;
+
                     RETURN OLD;
+                END IF;
+
+                IF OLD.goods_receipt_id = NEW.goods_receipt_id THEN
+                    SELECT status
+                    INTO parent_status
+                    FROM goods_receipts
+                    WHERE id = NEW.goods_receipt_id
+                    FOR SHARE;
+
+                    IF parent_status = 'posted' THEN
+                        RAISE EXCEPTION 'Items of a posted goods receipt are immutable.' USING ERRCODE = '55000';
+                    END IF;
+                ELSE
+                    first_id := LEAST(OLD.goods_receipt_id, NEW.goods_receipt_id);
+                    second_id := GREATEST(OLD.goods_receipt_id, NEW.goods_receipt_id);
+
+                    SELECT status
+                    INTO parent_status
+                    FROM goods_receipts
+                    WHERE id = first_id
+                    FOR SHARE;
+
+                    IF parent_status = 'posted' THEN
+                        RAISE EXCEPTION 'Items of a posted goods receipt are immutable.' USING ERRCODE = '55000';
+                    END IF;
+
+                    SELECT status
+                    INTO parent_status
+                    FROM goods_receipts
+                    WHERE id = second_id
+                    FOR SHARE;
+
+                    IF parent_status = 'posted' THEN
+                        RAISE EXCEPTION 'Items of a posted goods receipt are immutable.' USING ERRCODE = '55000';
+                    END IF;
                 END IF;
 
                 RETURN NEW;
