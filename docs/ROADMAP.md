@@ -314,11 +314,12 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 - [x] `AdjustStock` manual adjustment action (with mandatory note) & immutability enforcement on posted GRNs
 - **Done when:** Posting a GRN and adjusting stock update balances, ledger, and weighted average cost accurately in tests.
 
-### Phase 4 — Shifts & Checkout (`phase-4-shifts-checkout`)
+### Phase 4 — Shifts & Checkout (`phase-4a-shifts`, `phase-4b-checkout`)
 *Goal: Open shifts, record drawer movements, complete cash sales atomically with idempotency.*
-- [ ] `shifts`, `cash_movements`, `sales`, `sale_items`, `payments`
-- [ ] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation, max one open shift per cashier)
-- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`)
+- [x] `shifts`, `cash_movements` (`phase-4a-shifts`)
+- [x] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation with `CalculateShiftCashSales` seam, max one open shift per cashier)
+- [ ] `sales`, `sale_items`, `payments` (`phase-4b-checkout`)
+- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`, and wiring cash sales into `CloseShift`)
 - **Done when:** Pest tests prove money math, multi-pack stock deduction, zero-stock blocking, concurrency locking, idempotency, and shift reconciliation.
 
 ### Phase 5 — Reports (`phase-5-reports`)

@@ -3,7 +3,7 @@
 - **Slug:** phase-4a-shifts
 - **Tier:** Risky (chosen by user)
 - **Tier reason:** New DB tables/FKs/constraints/immutability triggers, tenant/branch RBAC policies, paisa money math, and single-open-shift / close concurrency locking.
-- **Status:** building
+- **Status:** shipped
 - **Created:** 2026-12-16
 - **Decisions log:**
   - 2026-12-16: Split Phase 4 into `phase-4a-shifts` and `phase-4b-checkout` for sharper audit focus and clean PR scope; user confirmed tier `Risky`.
@@ -93,13 +93,13 @@
 - Cash refunds, `udhaar` cash collections, multi-register/terminal IDs, and cash drawer hardware kick (Next Release / Extended).
 
 ## Acceptance criteria
-- [ ] AC1: PostgreSQL migrations enforce all composite same-tenant FKs, `UNIQUE (tenant_id, branch_id, id)`, partial unique one-open-shift-per-user index, CHECK constraints, shift immutability/no-delete trigger, and cash movement append-only + open-shift `FOR SHARE` triggers (verified by raw DB/SQL violation tests and reversible `down()`).
-- [ ] AC2: `Money` paisa parsing and exact integer arithmetic reject floats, booleans, decimals, negatives (or zero where disallowed), and 64-bit overflows without precision loss.
-- [ ] AC3: `OpenShift` opens a shift with server-assigned `tenant_id`, `user_id`, and `opened_at`; rejects inactive branches, cross-tenant/cross-branch access, inactive users/suspended tenants, invalid `opening_cash_paisa`, and a second open shift for the same user (while allowing a new shift after closing the previous one).
-- [ ] AC4: `RecordCashMovement` appends immutable `in`/`out` drawer movements with mandatory trimmed reason and strictly positive `amount_paisa`; rejects closed shifts, inactive branches, zero/negative amounts, blank reasons, and unauthorized actors; allows same-branch managers and shop owners to record movements on staff shifts with actor attribution.
-- [ ] AC5: `CloseShift` computes `expected_cash_paisa = opening_cash + cash_sales + cash_in - cash_out` using exact integer math (proven with both default `0` and injected non-zero `CalculateShiftCashSales` seam, signed/negative expected cash, overage/shortage/zero variance, and overflow rejection), records `closed_by` and `closed_at`, blocks double-close, and leaves the shift immutable.
-- [ ] AC6: Policies and tenant scope enforce complete isolation across tenants, branches, roles, inactive users, and suspended tenants (cashier sees/operates only own shift; manager sees/operates assigned branch; owner sees/operates all tenant branches; `update`/`delete` denied for all).
-- [ ] AC7: Localization keys exist with exact parity across `lang/{en,ur-Latn,ur}/messages.php`, `docs/ROADMAP.md` §6 and §14 are synced, and Pest + Pint pass cleanly against PostgreSQL.
+- [x] AC1: PostgreSQL migrations enforce all composite same-tenant FKs, `UNIQUE (tenant_id, branch_id, id)`, partial unique one-open-shift-per-user index, CHECK constraints, shift immutability/no-delete trigger, and cash movement append-only + open-shift `FOR SHARE` triggers (verified by raw DB/SQL violation tests and reversible `down()`).
+- [x] AC2: `Money` paisa parsing and exact integer arithmetic reject floats, booleans, decimals, negatives (or zero where disallowed), and 64-bit overflows without precision loss.
+- [x] AC3: `OpenShift` opens a shift with server-assigned `tenant_id`, `user_id`, and `opened_at`; rejects inactive branches, cross-tenant/cross-branch access, inactive users/suspended tenants, invalid `opening_cash_paisa`, and a second open shift for the same user (while allowing a new shift after closing the previous one).
+- [x] AC4: `RecordCashMovement` appends immutable `in`/`out` drawer movements with mandatory trimmed reason and strictly positive `amount_paisa`; rejects closed shifts, inactive branches, zero/negative amounts, blank reasons, and unauthorized actors; allows same-branch managers and shop owners to record movements on staff shifts with actor attribution.
+- [x] AC5: `CloseShift` computes `expected_cash_paisa = opening_cash + cash_sales + cash_in - cash_out` using exact integer math (proven with both default `0` and injected non-zero `CalculateShiftCashSales` seam, signed/negative expected cash, overage/shortage/zero variance, and overflow rejection), records `closed_by` and `closed_at`, blocks double-close, and leaves the shift immutable.
+- [x] AC6: Policies and tenant scope enforce complete isolation across tenants, branches, roles, inactive users, and suspended tenants (cashier sees/operates only own shift; manager sees/operates assigned branch; owner sees/operates all tenant branches; `update`/`delete` denied for all).
+- [x] AC7: Localization keys exist with exact parity across `lang/{en,ur-Latn,ur}/messages.php`, `docs/ROADMAP.md` §6 and §14 are synced, and Pest + Pint pass cleanly against PostgreSQL.
 
 ## Ordered tasks (1 commit each)
 - [x] 1. Add PostgreSQL migrations for `shifts` and `cash_movements` with triggers and sync `docs/ROADMAP.md` — files: `database/migrations/2026_12_16_000016_create_shifts_table.php`, `database/migrations/2026_12_16_000017_create_cash_movements_table.php`, `docs/ROADMAP.md`, `tests/Feature/Shifts/ShiftSchemaTest.php` — covers: AC1
@@ -107,3 +107,15 @@
 - [x] 3. Add `Shift` and `CashMovement` models, immutability hooks, inverse relations, and factories — files: `app/Models/Shift.php`, `app/Models/CashMovement.php`, `app/Models/Tenant.php`, `app/Models/Branch.php`, `app/Models/User.php`, `database/factories/ShiftFactory.php`, `database/factories/CashMovementFactory.php`, `tests/Feature/Shifts/ShiftModelsTest.php` — covers: AC1, AC6
 - [x] 4. Add `ShiftPolicy` and `CashMovementPolicy` with full RBAC, branch, tenant, and active-status tests — files: `app/Policies/ShiftPolicy.php`, `app/Policies/CashMovementPolicy.php`, `tests/Feature/Shifts/ShiftPoliciesTest.php` — covers: AC6
 - [x] 5. Add shift localization keys (`en`, `ur-Latn`, `ur`), `CalculateShiftCashSales` seam, and `OpenShift`, `RecordCashMovement`, and `CloseShift` actions with comprehensive PostgreSQL feature tests — files: `lang/{en,ur-Latn,ur}/messages.php`, `app/Actions/Shifts/CalculateShiftCashSales.php`, `app/Actions/Shifts/OpenShift.php`, `app/Actions/Shifts/RecordCashMovement.php`, `app/Actions/Shifts/CloseShift.php`, `tests/Feature/Shifts/ShiftLifecycleTest.php` — covers: AC2, AC3, AC4, AC5, AC6, AC7
+
+## Audit Verdict
+- **Verdict:** `PASS / MERGE READY` (Round 2, 2026-12-16)
+- **Full Gate:** Pint PASS (186 files), `tsc --noEmit` PASS, `npm run build` PASS, Pest PASS (`314 passed, 2645 assertions` against PostgreSQL 16).
+- **Resolved Must-Fix items (in `d8395a6`):**
+  - `[P1]` Tightened `OpenShift` `branch_id` validation to reject `bool` (`true`/`false`), `float` (`1.0`/`1.5`), and `< 1` values instead of allowing Laravel's loose `'integer'` coercion.
+  - `[Test]` Added `CloseShift` authorization denials across roles/branches/tenants/inactive/suspended actors, shortage variance (`-750`) with default `CalculateShiftCashSales` and multiple in/out movements, and stale open `$shift` / stale DB-deactivated `$actor` transactional reload re-check tests.
+- **Optional (P2 / Nits, deferred):**
+  - `(P2)` `Shift::variancePaisa()` can overflow int64 if `expected_cash_paisa < 0` and `counted_cash_paisa` is near `PHP_INT_MAX`; negative `expected_cash_paisa` overflow (`< PHP_INT_MIN`) is enforced by `Money::subtractPaisa` without a dedicated `CloseShift` test.
+  - `(P2)` `prevent_invalid_shift_mutation()` does not guard `created_at` against mutation during close; `ShiftSchemaTest` could assert exact PostgreSQL SQLSTATE codes (`55000`, `23505`, `23503`, `23514`).
+  - `(nit)` Assert `$fillable` exclusions on `CashMovement` explicitly in `ShiftModelsTest`.
+  - `(nit)` Add explicit `branch_id === null` / `user_id === null` guards in `ShiftPolicy::view`.

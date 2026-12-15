@@ -62,3 +62,5 @@ date | stage | slug | note
 2026-12-16 | built | phase-4a-shifts | task 4: Add ShiftPolicy and CashMovementPolicy with RBAC and tenant isolation tests
 
 2026-12-16 | built | phase-4a-shifts | task 5: Add shift localization keys, CalculateShiftCashSales seam, OpenShift, RecordCashMovement, and CloseShift actions with tests
+
+2026-12-16 | shipped | phase-4a-shifts | Auditor PASS, full gate green (314 passed, 2645 assertions)
