@@ -8,6 +8,7 @@ use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 trait BelongsToTenant
 {
@@ -16,12 +17,19 @@ trait BelongsToTenant
         static::addGlobalScope(new TenantScope(failClosed: true));
 
         static::creating(function (Model $model): void {
-            if ($model->getAttribute('tenant_id') === null) {
-                $tenantId = app(TenantContext::class)->id();
+            $contextTenantId = app(TenantContext::class)->id();
+            $modelTenantId = $model->getAttribute('tenant_id');
 
-                if ($tenantId !== null) {
-                    $model->setAttribute('tenant_id', $tenantId);
-                }
+            if ($modelTenantId === null && $contextTenantId !== null) {
+                $model->setAttribute('tenant_id', $contextTenantId);
+            } elseif ($modelTenantId !== null && $contextTenantId !== null && (int) $modelTenantId !== $contextTenantId) {
+                throw new LogicException('Cannot create a model belonging to a different tenant.');
+            }
+        });
+
+        static::updating(function (Model $model): void {
+            if ($model->isDirty('tenant_id')) {
+                throw new LogicException('Cannot change tenant_id on an existing model.');
             }
         });
     }

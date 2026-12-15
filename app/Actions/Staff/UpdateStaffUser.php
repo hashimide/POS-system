@@ -5,6 +5,7 @@ namespace App\Actions\Staff;
 use App\Enums\UserRole;
 use App\Models\Branch;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -34,6 +35,10 @@ class UpdateStaffUser
             $normalized['role'] = $normalized['role']->value;
         }
 
+        if (array_key_exists('branch_id', $normalized) && $normalized['branch_id'] === '') {
+            $normalized['branch_id'] = null;
+        }
+
         $validated = Validator::make($normalized, [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -49,39 +54,53 @@ class UpdateStaffUser
         ])->validate();
 
         $newRole = UserRole::from($validated['role']);
-        $branchId = array_key_exists('branch_id', $validated)
-            ? $validated['branch_id']
-            : $target->branch_id;
+        $branchProvided = array_key_exists('branch_id', $validated);
+        $providedBranchId = isset($validated['branch_id']) ? (int) $validated['branch_id'] : null;
 
-        if ($newRole->requiresBranch() && $branchId === null) {
-            throw ValidationException::withMessages([
-                'branch_id' => __('messages.branch_required_for_role'),
-            ]);
-        }
-
-        if ($branchId !== null) {
-            $branchExists = Branch::withoutTenantScope()
-                ->where('id', $branchId)
+        return DB::transaction(function () use ($actor, $target, $validated, $newRole, $branchProvided, $providedBranchId): User {
+            $lockedUsers = User::withoutTenantScope()
                 ->where('tenant_id', $actor->tenant_id)
-                ->exists();
-
-            if (! $branchExists) {
-                throw ValidationException::withMessages([
-                    'branch_id' => __('messages.invalid_branch_for_tenant'),
-                ]);
-            }
-        }
-
-        return DB::transaction(function () use ($actor, $target, $validated, $newRole, $branchId): User {
-            $lockedActiveOwners = User::withoutTenantScope()
-                ->where('tenant_id', $actor->tenant_id)
-                ->where('role', UserRole::ShopOwner->value)
-                ->where('is_active', true)
+                ->where(function (Builder $query) use ($target): void {
+                    $query->whereKey($target->getKey())
+                        ->orWhere(function (Builder $ownerQuery): void {
+                            $ownerQuery
+                                ->where('role', UserRole::ShopOwner->value)
+                                ->where('is_active', true);
+                        });
+                })
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
-            $targetIsActiveOwner = $lockedActiveOwners->contains('id', $target->getKey());
+            /** @var User $freshTarget */
+            $freshTarget = $lockedUsers->firstWhere('id', $target->getKey()) ?? abort(404);
+
+            $branchId = $branchProvided ? $providedBranchId : $freshTarget->branch_id;
+
+            if ($newRole->requiresBranch() && $branchId === null) {
+                throw ValidationException::withMessages([
+                    'branch_id' => __('messages.branch_required_for_role'),
+                ]);
+            }
+
+            if ($branchId !== null) {
+                $branchExists = Branch::withoutTenantScope()
+                    ->where('id', $branchId)
+                    ->where('tenant_id', $actor->tenant_id)
+                    ->exists();
+
+                if (! $branchExists) {
+                    throw ValidationException::withMessages([
+                        'branch_id' => __('messages.invalid_branch_for_tenant'),
+                    ]);
+                }
+            }
+
+            $lockedActiveOwners = $lockedUsers->filter(
+                fn (User $user): bool => $user->role === UserRole::ShopOwner && $user->isActive()
+            );
+
+            $targetIsActiveOwner = $lockedActiveOwners->contains('id', $freshTarget->getKey());
 
             if ($targetIsActiveOwner && $newRole !== UserRole::ShopOwner && $lockedActiveOwners->count() < 2) {
                 throw ValidationException::withMessages([
@@ -89,18 +108,18 @@ class UpdateStaffUser
                 ]);
             }
 
-            $target->name = $validated['name'];
-            $target->email = $validated['email'];
-            $target->role = $newRole;
-            $target->branch_id = $branchId;
+            $freshTarget->name = $validated['name'];
+            $freshTarget->email = $validated['email'];
+            $freshTarget->role = $newRole;
+            $freshTarget->branch_id = $branchId;
 
             if (isset($validated['password']) && $validated['password'] !== '') {
-                $target->password = $validated['password'];
+                $freshTarget->password = $validated['password'];
             }
 
-            $target->save();
+            $freshTarget->save();
 
-            return $target->refresh();
+            return $freshTarget->refresh();
         });
     }
 }

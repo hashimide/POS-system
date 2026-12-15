@@ -93,11 +93,24 @@ class User extends Authenticatable
         return (bool) $this->is_active;
     }
 
-    public function belongsToTenant(Tenant|int $tenant): bool
+    public function hasActiveAccess(): bool
     {
-        $tenantId = $tenant instanceof Tenant ? (int) $tenant->getKey() : $tenant;
+        return $this->isActive() && ($this->tenant?->isActive() ?? false);
+    }
 
-        return (int) $this->tenant_id === $tenantId;
+    public function belongsToTenant(Tenant|int|null $tenant): bool
+    {
+        if ($this->tenant_id === null || $tenant === null) {
+            return false;
+        }
+
+        $tenantId = $tenant instanceof Tenant ? $tenant->getKey() : $tenant;
+
+        if ($tenantId === null) {
+            return false;
+        }
+
+        return (int) $this->tenant_id === (int) $tenantId;
     }
 
     public function isOwner(): bool
@@ -117,7 +130,7 @@ class User extends Authenticatable
 
     public function canAccessBranch(Branch|int $branch): bool
     {
-        if (! $this->isActive()) {
+        if (! $this->hasActiveAccess()) {
             return false;
         }
 
@@ -141,61 +154,61 @@ class User extends Authenticatable
 
     public function canManageStaff(): bool
     {
-        return $this->isActive() && $this->role?->canManageStaff() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageStaff() === true;
     }
 
     public function canManageBranches(): bool
     {
-        return $this->isActive() && $this->role?->canManageBranches() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageBranches() === true;
     }
 
     public function canManageShopSettings(): bool
     {
-        return $this->isActive() && $this->role?->canManageShopSettings() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageShopSettings() === true;
     }
 
     public function canManageCatalog(): bool
     {
-        return $this->isActive() && $this->role?->canManageCatalog() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageCatalog() === true;
     }
 
     public function canManageVendors(): bool
     {
-        return $this->isActive() && $this->role?->canManageVendors() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageVendors() === true;
     }
 
     public function canManageStock(): bool
     {
-        return $this->isActive() && $this->role?->canManageStock() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageStock() === true;
     }
 
     public function canViewCostsAndProfit(): bool
     {
-        return $this->isActive() && $this->role?->canViewCostsAndProfit() === true;
+        return $this->hasActiveAccess() && $this->role?->canViewCostsAndProfit() === true;
     }
 
     public function canOverrideCashierDiscount(): bool
     {
-        return $this->isActive() && $this->role?->canOverrideCashierDiscount() === true;
+        return $this->hasActiveAccess() && $this->role?->canOverrideCashierDiscount() === true;
     }
 
     public function canViewAllBranchReports(): bool
     {
-        return $this->isActive() && $this->role?->canViewAllBranchReports() === true;
+        return $this->hasActiveAccess() && $this->role?->canViewAllBranchReports() === true;
     }
 
     public function canViewBranchReports(): bool
     {
-        return $this->isActive() && $this->role?->canViewBranchReports() === true;
+        return $this->hasActiveAccess() && $this->role?->canViewBranchReports() === true;
     }
 
     public function canSell(): bool
     {
-        return $this->isActive() && $this->role?->canSell() === true;
+        return $this->hasActiveAccess() && $this->role?->canSell() === true;
     }
 
     public function canManageOwnShift(): bool
     {
-        return $this->isActive() && $this->role?->canManageOwnShift() === true;
+        return $this->hasActiveAccess() && $this->role?->canManageOwnShift() === true;
     }
 }

@@ -19,7 +19,6 @@ class Branch extends Model
      * @var list<string>
      */
     protected $fillable = [
-        'tenant_id',
         'name',
         'address',
         'timezone',

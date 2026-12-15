@@ -13,7 +13,7 @@ class UserPolicy
 
     public function view(User $user, User $target): bool
     {
-        return $user->isActive()
+        return $user->hasActiveAccess()
             && $user->belongsToTenant($target->tenant_id)
             && ($user->isOwner() || (int) $user->getKey() === (int) $target->getKey());
     }
