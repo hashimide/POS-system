@@ -2,3 +2,19 @@ date | stage | slug | note
 2026-12-15 | init | phase-0-foundation | created branch feature/phase-0-foundation, CLAUDE.md, and progress.md; awaiting devflow size confirmation
 2026-12-15 | planned | phase-0-foundation | Medium
 2026-12-15 | docs | phase-0-foundation | consolidated master plan into docs/ROADMAP.md, removed superseded docs, updated CLAUDE.md and README.md
+2026-12-15 | built | phase-0-foundation | task 1: Add Docker dev stack and LF .gitattributes
+2026-12-15 | built | phase-0-foundation | task 2: Scaffold Laravel React starter kit with Pest and Pint
+2026-12-15 | wip | phase-0-foundation | task 3 partial: configured pgsql + Asia/Karachi (.env.example, config/app.php, config/database.php, phpunit.xml); next: .gitkeep placeholders, FoundationEnvironmentTest, .env + migrate + Pest, then tasks 4-6
+
+2026-12-15 | built | phase-0-foundation | task 3: Added app/{Actions,Policies,Support}/.gitkeep and FoundationEnvironmentTest; verified pgsql + pos_testing + Asia/Karachi (28 passed)
+
+2026-12-15 | built | phase-0-foundation | task 4: Disabled public self-registration in routes and UI, removed starter registration controller/page/test, added RegistrationDisabledTest (7 auth tests passed)
+
+2026-12-15 | built | phase-0-foundation | task 5: Added lang/{en,ur-Latn,ur}/messages.php scaffold and LocalizationScaffoldTest (4 passed)
+
+2026-12-15 | built | phase-0-foundation | task 6: Added .github/workflows/ci.yml (Postgres 16 + Vite + Pint + Pest) and Docker README onboarding; all AC1-AC9 verified (33 tests, 148 assertions, Pint 53/53 pass)
+
+2026-12-15 | verified | phase-0-foundation | added config/inertia.php (lowercase resources/js/pages for Linux CI), checked off Phase 0 in ROADMAP.md; PR #13 CI green, ready to merge into develop
+
+2026-12-15 | reviewed | phase-0-foundation | clean (Judge MERGE READY, Breaker PASS; 3 TS + 2 P1 security fixes in dd78195)
+2026-12-15 | shipped | phase-0-foundation | closed out plan.md, review.md, and CHANGELOG.md
