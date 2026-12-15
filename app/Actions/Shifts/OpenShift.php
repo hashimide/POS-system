@@ -7,6 +7,7 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Support\Money;
 use App\Support\TenantContext;
+use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -33,7 +34,16 @@ class OpenShift
         }
 
         $validated = Validator::make($normalized, [
-            'branch_id' => ['required', 'integer'],
+            'branch_id' => [
+                'required',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_bool($value) || is_float($value)) {
+                        $fail(__('validation.integer', ['attribute' => $attribute]));
+                    }
+                },
+                'integer',
+                'min:1',
+            ],
             'note' => ['nullable', 'string'],
         ])->validate();
 
