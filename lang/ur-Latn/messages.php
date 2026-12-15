@@ -49,4 +49,12 @@ return [
     'insufficient_stock' => 'Is katoti ke liye branch mein kafi stock maujood nahi hai.',
     'stock_quantity_overflow' => 'Natije mein aane wala stock qabil-e-qabool had se zyada hai.',
     'average_cost_overflow' => 'Hisab shuda average cost qabil-e-qabool had se zyada hai.',
+    'shift_already_open' => 'Aap ki aik shift pehle se khuli hui hai. Nayi shift kholne se pehle usay band karein.',
+    'shift_already_closed' => 'Yeh shift pehle se band ho chuki hai.',
+    'opening_cash_invalid' => 'Opening cash paisa mein aik gair-manfi mukammal adad hona chahiye.',
+    'counted_cash_invalid' => 'Counted cash paisa mein aik gair-manfi mukammal adad hona chahiye.',
+    'cash_movement_amount_invalid' => 'Cash movement ki raqam paisa mein aik musbat mukammal adad honi chahiye.',
+    'cash_movement_direction_invalid' => 'Cash movement ki simt "in" ya "out" honi chahiye.',
+    'cash_movement_reason_required' => 'Drawer cash movement ke liye waja likhna zaroori hai.',
+    'expected_cash_overflow' => 'Hisab shuda expected cash qabil-e-qabool had se zyada hai.',
 ];

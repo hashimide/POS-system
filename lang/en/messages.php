@@ -49,4 +49,12 @@ return [
     'insufficient_stock' => 'Insufficient branch stock for this deduction.',
     'stock_quantity_overflow' => 'The resulting stock quantity exceeds supported precision.',
     'average_cost_overflow' => 'The calculated weighted average cost exceeds supported precision.',
+    'shift_already_open' => 'You already have an open shift. Close it before opening a new one.',
+    'shift_already_closed' => 'This shift is already closed.',
+    'opening_cash_invalid' => 'Opening cash must be a non-negative whole integer in paisa.',
+    'counted_cash_invalid' => 'Counted cash must be a non-negative whole integer in paisa.',
+    'cash_movement_amount_invalid' => 'Cash movement amount must be a positive whole integer in paisa.',
+    'cash_movement_direction_invalid' => 'Cash movement direction must be either in or out.',
+    'cash_movement_reason_required' => 'A non-empty reason is required for drawer cash movements.',
+    'expected_cash_overflow' => 'The calculated expected cash exceeds the supported range.',
 ];

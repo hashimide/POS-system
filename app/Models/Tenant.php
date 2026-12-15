@@ -164,6 +164,26 @@ class Tenant extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    /**
+     * Get the shifts belonging to this tenant.
+     *
+     * @return HasMany<Shift, $this>
+     */
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class);
+    }
+
+    /**
+     * Get the cash movements belonging to this tenant.
+     *
+     * @return HasMany<CashMovement, $this>
+     */
+    public function cashMovements(): HasMany
+    {
+        return $this->hasMany(CashMovement::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === TenantStatus::Active;

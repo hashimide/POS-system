@@ -50,3 +50,17 @@ date | stage | slug | note
 2026-12-15 | tested | phase-3-stock-grn | pass (269 passed, Pint + tsc + build pass)
 2026-12-16 | reviewed | phase-3-stock-grn | clean (Judge MERGE READY, Breaker PASS; 1 P1 + 1 Judge must-fix resolved in ab45bb7)
 2026-12-16 | shipped | phase-3-stock-grn | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
+
+2026-12-16 | planned | phase-4a-shifts | Risky
+
+2026-12-16 | built | phase-4a-shifts | task 1: Add PostgreSQL migrations for shifts and cash_movements with triggers and sync ROADMAP
+
+2026-12-16 | built | phase-4a-shifts | task 2: Add CashMovementDirection enum and float-free Money paisa helpers
+
+2026-12-16 | built | phase-4a-shifts | task 3: Add Shift and CashMovement models, immutability hooks, inverse relations, and factories
+
+2026-12-16 | built | phase-4a-shifts | task 4: Add ShiftPolicy and CashMovementPolicy with RBAC and tenant isolation tests
+
+2026-12-16 | built | phase-4a-shifts | task 5: Add shift localization keys, CalculateShiftCashSales seam, OpenShift, RecordCashMovement, and CloseShift actions with tests
+
+2026-12-16 | shipped | phase-4a-shifts | Auditor PASS, full gate green (314 passed, 2645 assertions)
