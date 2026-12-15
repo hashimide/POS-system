@@ -31,3 +31,4 @@ date | stage | slug | note
 2026-12-15 | planned | phase-2-catalog-vendors | Large
 
 2026-12-15 | built | phase-2-catalog-vendors | task 1: Add PostgreSQL migrations for catalog and vendors and sync vendors.is_active in ROADMAP
+2026-12-15 | built | phase-2-catalog-vendors | task 2: Add float-free Money and Quantity helpers
