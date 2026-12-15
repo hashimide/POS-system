@@ -584,7 +584,6 @@ it('AC4: locks branch_stock deterministically in variant_id ASC order when posti
     $variant3 = ProductVariant::factory()->forProduct($product)->forUnit($pcsUnit)->create(['name' => 'V3']);
 
     $pack1 = VariantPack::factory()->forVariant($variant1)->create(['name' => 'Piece', 'base_quantity' => '1.000']);
-    $pack1Deactivated = VariantPack::factory()->forVariant($variant1)->create(['name' => 'Box', 'base_quantity' => '12.000']);
     $pack2 = VariantPack::factory()->forVariant($variant2)->create(['base_quantity' => '1.000']);
     $pack3 = VariantPack::factory()->forVariant($variant3)->create(['base_quantity' => '1.000']);
 
@@ -615,11 +614,19 @@ it('AC4: locks branch_stock deterministically in variant_id ASC order when posti
         $capturing = false;
     }
 
+    $matchedItemsLock = collect($capturedSql)->contains(
+        fn (string $sql): bool => (bool) preg_match('/select \* from "goods_receipt_items".*order by "id" asc for update/i', $sql)
+    );
+
     $matchedBranchStockLock = collect($capturedSql)->contains(
         fn (string $sql): bool => (bool) preg_match('/select \* from "branch_stock".*order by "variant_id" asc for update/i', $sql)
     );
 
-    expect($matchedBranchStockLock)->toBeTrue()
+    $triggerDefinition = DB::selectOne("SELECT pg_get_functiondef('prevent_posted_goods_receipt_item_mutation()'::regprocedure) AS def")->def;
+
+    expect($matchedItemsLock)->toBeTrue()
+        ->and($matchedBranchStockLock)->toBeTrue()
+        ->and($triggerDefinition)->toContain('FOR SHARE')
         ->and(BranchStock::withoutTenantScope()->where('branch_id', $branch->getKey())->count())->toBe(3)
         ->and(StockMovement::withoutTenantScope()->where('branch_id', $branch->getKey())->count())->toBe(3);
 });

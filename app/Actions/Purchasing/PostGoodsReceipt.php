@@ -92,6 +92,7 @@ class PostGoodsReceipt
                     ->where('tenant_id', $actor->tenant_id)
                     ->where('goods_receipt_id', $locked->getKey())
                     ->orderBy('id')
+                    ->lockForUpdate()
                     ->get();
 
                 if ($items->isEmpty()) {
