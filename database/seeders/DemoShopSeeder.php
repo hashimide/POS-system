@@ -3,10 +3,14 @@
 namespace Database\Seeders;
 
 use App\Actions\Catalog\SeedDefaultUnits;
+use App\Actions\Purchasing\CreateDraftGoodsReceipt;
+use App\Actions\Purchasing\PostGoodsReceipt;
+use App\Enums\GoodsReceiptStatus;
 use App\Enums\TenantStatus;
 use App\Enums\UserRole;
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\GoodsReceipt;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Tenant;
@@ -94,12 +98,17 @@ class DemoShopSeeder extends Seeder
             $user->save();
         }
 
-        app(TenantContext::class)->runFor($tenant, function () use ($tenant): void {
-            $this->seedCatalogAndVendors($tenant);
+        $owner = User::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('email', 'owner@demo.pos.test')
+            ->firstOrFail();
+
+        app(TenantContext::class)->runFor($tenant, function () use ($tenant, $branch, $owner): void {
+            $this->seedCatalogVendorsAndOpeningStock($tenant, $branch, $owner);
         });
     }
 
-    private function seedCatalogAndVendors(Tenant $tenant): void
+    private function seedCatalogVendorsAndOpeningStock(Tenant $tenant, Branch $branch, User $owner): void
     {
         $units = app(SeedDefaultUnits::class)->execute($tenant)->keyBy('code');
 
@@ -124,7 +133,7 @@ class DemoShopSeeder extends Seeder
 
         $this->findOrCreatePack($tenant, $pencilVariant, 'Piece', '1.000', 1500, '8961000000011');
         $this->findOrCreatePack($tenant, $pencilVariant, 'Half Pack', '12.000', 17000, '8961000000012');
-        $this->findOrCreatePack($tenant, $pencilVariant, 'Box', '24.000', 32000, '8961000000013');
+        $pencilBoxPack = $this->findOrCreatePack($tenant, $pencilVariant, 'Box', '24.000', 32000, '8961000000013');
 
         $rice = $this->findOrCreateProduct($tenant, [
             'code' => 'PRD-0002',
@@ -137,9 +146,9 @@ class DemoShopSeeder extends Seeder
         $riceVariant = $this->findOrCreateVariant($tenant, $rice, $kgUnit, 'Loose', '10.000');
 
         $this->findOrCreatePack($tenant, $riceVariant, '250 g', '0.250', 9500, '8961000000021');
-        $this->findOrCreatePack($tenant, $riceVariant, '1 kg', '1.000', 36000, '8961000000022');
+        $riceKgPack = $this->findOrCreatePack($tenant, $riceVariant, '1 kg', '1.000', 36000, '8961000000022');
 
-        $this->findOrCreateVendor($tenant, [
+        $stationeryVendor = $this->findOrCreateVendor($tenant, [
             'code' => 'VND-0001',
             'name' => 'Demo Stationery Distributors',
             'phone' => '0300-0000101',
@@ -152,6 +161,62 @@ class DemoShopSeeder extends Seeder
             'phone' => '0300-0000102',
             'address' => 'Shop 9, Demo Grain Mandi, Demo City',
         ]);
+
+        $this->seedOpeningStock(
+            $tenant,
+            $branch,
+            $owner,
+            $stationeryVendor,
+            $pencilVariant,
+            $pencilBoxPack,
+            $riceVariant,
+            $riceKgPack
+        );
+    }
+
+    private function seedOpeningStock(
+        Tenant $tenant,
+        Branch $branch,
+        User $owner,
+        Vendor $vendor,
+        ProductVariant $pencilVariant,
+        VariantPack $pencilBoxPack,
+        ProductVariant $riceVariant,
+        VariantPack $riceKgPack,
+    ): void {
+        $alreadySeeded = GoodsReceipt::withoutTenantScope()
+            ->where('tenant_id', $tenant->getKey())
+            ->where('branch_id', $branch->getKey())
+            ->where('vendor_invoice_no', 'DEMO-OPEN-0001')
+            ->where('status', GoodsReceiptStatus::Posted->value)
+            ->exists();
+
+        if ($alreadySeeded) {
+            return;
+        }
+
+        $draft = app(CreateDraftGoodsReceipt::class)->execute($owner, [
+            'branch_id' => $branch->getKey(),
+            'vendor_id' => $vendor->getKey(),
+            'vendor_invoice_no' => 'DEMO-OPEN-0001',
+            'received_on' => now()->toDateString(),
+            'items' => [
+                [
+                    'variant_id' => $pencilVariant->getKey(),
+                    'variant_pack_id' => $pencilBoxPack->getKey(),
+                    'quantity' => '5',
+                    'unit_cost' => '240.0000',
+                ],
+                [
+                    'variant_id' => $riceVariant->getKey(),
+                    'variant_pack_id' => $riceKgPack->getKey(),
+                    'quantity' => '50.000',
+                    'unit_cost' => '300.0000',
+                ],
+            ],
+        ]);
+
+        app(PostGoodsReceipt::class)->execute($owner, $draft);
     }
 
     private function findOrCreateCategory(Tenant $tenant, string $name, ?Category $parent = null): Category

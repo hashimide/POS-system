@@ -40,3 +40,13 @@ date | stage | slug | note
 2026-12-15 | tested | phase-2-catalog-vendors | pass (162 passed, Pint + tsc + build pass)
 2026-12-15 | reviewed | phase-2-catalog-vendors | clean (Judge MERGE READY, Breaker PASS; 4 P1 + Judge must-fix resolved in 0928d3b)
 2026-12-15 | shipped | phase-2-catalog-vendors | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md
+2026-12-15 | planned | phase-3-stock-grn | Large
+2026-12-15 | built | phase-3-stock-grn | task 1: Add PostgreSQL migrations for stock, GRN, and document counters and sync ROADMAP
+2026-12-15 | built | phase-3-stock-grn | task 2: Add Phase 3 enums and float-free BCMath Quantity and Cost helpers
+2026-12-15 | built | phase-3-stock-grn | task 3: Add Phase 3 tenant-scoped models, immutability hooks, inverse relations, and factories
+2026-12-15 | built | phase-3-stock-grn | task 4: Add GoodsReceiptPolicy, BranchStockPolicy, and StockMovementPolicy
+2026-12-15 | built | phase-3-stock-grn | task 5: Add NextDocumentNumber, Purchasing GRN Actions, and Phase 3 localization keys
+2026-12-15 | built | phase-3-stock-grn | task 6: Add AdjustStock action and extend DemoShopSeeder with idempotent opening GRN
+2026-12-15 | tested | phase-3-stock-grn | pass (269 passed, Pint + tsc + build pass)
+2026-12-16 | reviewed | phase-3-stock-grn | clean (Judge MERGE READY, Breaker PASS; 1 P1 + 1 Judge must-fix resolved in ab45bb7)
+2026-12-16 | shipped | phase-3-stock-grn | closed out plan.md, spec.md, architecture-index.md, ROADMAP.md, and CHANGELOG.md

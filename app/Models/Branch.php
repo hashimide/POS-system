@@ -48,4 +48,44 @@ class Branch extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /**
+     * Get the document counters for this branch.
+     *
+     * @return HasMany<DocumentCounter, $this>
+     */
+    public function documentCounters(): HasMany
+    {
+        return $this->hasMany(DocumentCounter::class);
+    }
+
+    /**
+     * Get the goods receipts for this branch.
+     *
+     * @return HasMany<GoodsReceipt, $this>
+     */
+    public function goodsReceipts(): HasMany
+    {
+        return $this->hasMany(GoodsReceipt::class);
+    }
+
+    /**
+     * Get the stock balances for this branch.
+     *
+     * @return HasMany<BranchStock, $this>
+     */
+    public function branchStock(): HasMany
+    {
+        return $this->hasMany(BranchStock::class);
+    }
+
+    /**
+     * Get the stock movements for this branch.
+     *
+     * @return HasMany<StockMovement, $this>
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }
