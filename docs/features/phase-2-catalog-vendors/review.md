@@ -21,3 +21,20 @@
 5. **P2 Polish:** Locked `Tenant` row is not re-checked via `$lockedTenant->isActive()` inside mutating transactions (stale loaded `$actor->tenant` relation edge case).
 6. **P2 Polish:** PostgreSQL 1-arg `btrim(col)` strips ASCII space only and PHP `trim()` does not strip Unicode whitespace such as NBSP (`\u{00A0}`).
 7. **P2 Polish:** `UpdateCategory` loads all tenant category `(id, parent_id)` rows into PHP memory for cycle detection instead of a bounded `WITH RECURSIVE` ancestor CTE.
+
+## Round 2 Re-Review (`0928d3b`)
+
+### Judge — `[MERGE READY]`
+- All Round 1 must-fix items resolved and verified (Pint 133/133 pass, Pest 166 passed / 1592 assertions).
+- Non-blocking nits remaining: duplicated `parsePricePaisa`/`normalizeBaseQuantity`/`normalizeReorderLevel` helpers across paired create/update actions; unused guard branches in `Quantity::normalize()` lacking direct unit tests.
+
+### Breaker — `PASS` (0 P0, 0 P1)
+- All 4 Round 1 P1 High findings verified resolved with regression tests in `tests/Feature/Catalog/ReviewFixesRegressionTest.php`:
+  1. Blank-string `parent_id` and nullable boolean normalization across all 12 mutating Actions.
+  2. PostgreSQL `lower(col) = lower(?)` parity across all Actions and `DemoShopSeeder`.
+  3. Uniform `TenantContext::runFor($actor->tenant_id, ...)` across all mutating Actions.
+  4. Single scalar SQL `MAX` aggregate for `PRD-`/`VND-` code generation (`{1,18}`, capped at `900000000000000000`).
+- Non-blocking P2 Polish items remaining (listed for user awareness; not blocking ship):
+  1. Re-check `$lockedTenant->isActive()` on already-locked `Tenant` row inside mutating transactions.
+  2. ASCII-only PostgreSQL `btrim()` and PHP `trim()` vs Unicode whitespace (e.g., NBSP `\u{00A0}`).
+  3. Replace full-tenant `pluck('parent_id', 'id')` in `UpdateCategory` with a bounded `WITH RECURSIVE` ancestor CTE.
