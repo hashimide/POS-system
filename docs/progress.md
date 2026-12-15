@@ -24,3 +24,4 @@ date | stage | slug | note
 2026-12-15 | built | phase-1-tenancy-access | task 3: Add ResolveTenantContext middleware, active login checks, disable self-delete, and add localization keys
 2026-12-15 | built | phase-1-tenancy-access | task 4: Add TenantPolicy, BranchPolicy, and UserPolicy
 2026-12-15 | built | phase-1-tenancy-access | task 5: Add shop settings, branch, and staff management Action classes
+2026-12-15 | built | phase-1-tenancy-access | task 6: Add idempotent DemoShopSeeder and wire DatabaseSeeder
