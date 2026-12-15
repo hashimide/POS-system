@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 afterEach(function (): void {
@@ -83,6 +84,14 @@ it('AC3: rejects invalid opening_cash_paisa, inactive branches, cross-tenant/cro
     $suspendedOwner = User::factory()->forTenant($suspendedTenant)->owner()->create();
 
     $openShift = new OpenShift;
+
+    // Invalid branch_id inputs (booleans, whole/fractional floats, zero, negative, decimal string)
+    foreach ([true, false, 1.0, 1.5, 0, -1, '1.0'] as $invalidBranchId) {
+        expect(fn () => $openShift->execute($ownerA, [
+            'branch_id' => $invalidBranchId,
+            'opening_cash_paisa' => 0,
+        ]))->toThrow(ValidationException::class);
+    }
 
     // Invalid opening cash inputs (float, negative, decimal string, boolean)
     foreach ([15.5, -1, '10.00', true, null, 'abc'] as $invalidCash) {
@@ -352,5 +361,124 @@ it('AC5: reconciles expected cash with default zero and injected CalculateShiftC
         ->and($closed3->variancePaisa())->toBe(0)
         ->and($closed3->note)->toBe('Closed after cashier deactivation');
 
-    expect(CashMovement::withoutTenantScope()->count())->toBe(3);
+    // Case 4: Shortage variance (counted < expected) with default CalculateShiftCashSales (0) and multiple in/out movements
+    $cashier4 = User::factory()->cashier($branch)->create();
+    $shift4 = $openShift->execute($cashier4, [
+        'branch_id' => $branch->getKey(),
+        'opening_cash_paisa' => 20_000,
+    ]);
+    $recordMovement->execute($cashier4, $shift4, ['direction' => 'in', 'amount_paisa' => 5_000, 'reason' => 'Float top-up 1']);
+    $recordMovement->execute($cashier4, $shift4, ['direction' => 'in', 'amount_paisa' => 2_500, 'reason' => 'Float top-up 2']);
+    $recordMovement->execute($cashier4, $shift4, ['direction' => 'out', 'amount_paisa' => 3_000, 'reason' => 'Safe drop 1']);
+    $recordMovement->execute($cashier4, $shift4, ['direction' => 'out', 'amount_paisa' => 1_500, 'reason' => 'Tea expense']);
+
+    // Expected: 20_000 + 0 + (5_000 + 2_500) - (3_000 + 1_500) = 23_000; counted 22_250 -> shortage -750
+    $closed4 = (new CloseShift)->execute($cashier4, $shift4, [
+        'counted_cash_paisa' => 22_250,
+    ]);
+
+    expect($closed4->expected_cash_paisa)->toBe(23_000)
+        ->and($closed4->counted_cash_paisa)->toBe(22_250)
+        ->and($closed4->variancePaisa())->toBe(-750);
+
+    expect(CashMovement::withoutTenantScope()->count())->toBe(7);
+});
+
+it('AC6: blocks unauthorized CloseShift and RecordCashMovement actors and enforces stale-model transactional re-checks', function () {
+    $tenantA = Tenant::factory()->active()->create();
+    $tenantB = Tenant::factory()->active()->create();
+    $suspendedTenant = Tenant::factory()->suspended()->create();
+
+    $branchA1 = Branch::factory()->forTenant($tenantA)->create();
+    $branchA2 = Branch::factory()->forTenant($tenantA)->create();
+    $branchS1 = Branch::factory()->forTenant($suspendedTenant)->create();
+
+    $ownerA = User::factory()->forTenant($tenantA)->owner()->create();
+    $managerA1 = User::factory()->manager($branchA1)->create();
+    $managerA2 = User::factory()->manager($branchA2)->create();
+    $cashierA1 = User::factory()->cashier($branchA1)->create();
+    $otherCashierA1 = User::factory()->cashier($branchA1)->create();
+    $inactiveCashierA1 = User::factory()->cashier($branchA1)->inactive()->create();
+    $ownerB = User::factory()->forTenant($tenantB)->owner()->create();
+    $suspendedOwner = User::factory()->forTenant($suspendedTenant)->owner()->create();
+
+    $openShift = new OpenShift;
+    $recordMovement = new RecordCashMovement;
+    $closeShift = new CloseShift;
+
+    $openShiftA1 = $openShift->execute($cashierA1, [
+        'branch_id' => $branchA1->getKey(),
+        'opening_cash_paisa' => 10_000,
+    ]);
+    $suspendedShift = Shift::factory()->forBranch($branchS1)->forUser($suspendedOwner)->create();
+
+    // Unauthorized actors denied on CloseShift
+    foreach ([$otherCashierA1, $managerA2, $ownerB, $inactiveCashierA1] as $unauthorized) {
+        expect(fn () => $closeShift->execute($unauthorized, $openShiftA1, [
+            'counted_cash_paisa' => 10_000,
+        ]))->toThrow(AuthorizationException::class);
+    }
+
+    expect(fn () => $closeShift->execute($suspendedOwner, $suspendedShift, [
+        'counted_cash_paisa' => 10_000,
+    ]))->toThrow(AuthorizationException::class);
+
+    // Inactive user and suspended tenant denied on RecordCashMovement
+    expect(fn () => $recordMovement->execute($inactiveCashierA1, $openShiftA1, [
+        'direction' => 'in',
+        'amount_paisa' => 1_000,
+        'reason' => 'Inactive actor attempt',
+    ]))->toThrow(AuthorizationException::class);
+
+    expect(fn () => $recordMovement->execute($suspendedOwner, $suspendedShift, [
+        'direction' => 'in',
+        'amount_paisa' => 1_000,
+        'reason' => 'Suspended tenant attempt',
+    ]))->toThrow(AuthorizationException::class);
+
+    // Stale open $shift in memory after manager closes it concurrently
+    $staleOpenShift = Shift::withoutTenantScope()->findOrFail($openShiftA1->getKey());
+    $closeShift->execute($managerA1, $openShiftA1, ['counted_cash_paisa' => 10_000]);
+
+    expect($staleOpenShift->isOpen())->toBeTrue();
+
+    expect(fn () => $recordMovement->execute($cashierA1, $staleOpenShift, [
+        'direction' => 'in',
+        'amount_paisa' => 500,
+        'reason' => 'Stale shift movement',
+    ]))->toThrow(ValidationException::class, __('messages.shift_already_closed'));
+
+    expect(fn () => $closeShift->execute($cashierA1, $staleOpenShift, [
+        'counted_cash_paisa' => 10_000,
+    ]))->toThrow(ValidationException::class, __('messages.shift_already_closed'));
+
+    // Stale active $actor in memory after DB deactivation is rejected inside locked transaction
+    $staleCashier = User::factory()->cashier($branchA1)->create();
+    $staleCashier->load('tenant');
+    $staleActorShift = $openShift->execute($staleCashier, [
+        'branch_id' => $branchA1->getKey(),
+        'opening_cash_paisa' => 5_000,
+    ]);
+
+    DB::table('users')->where('id', $staleCashier->getKey())->update(['is_active' => false]);
+
+    expect($staleCashier->isActive())->toBeTrue();
+
+    expect(fn () => $recordMovement->execute($staleCashier, $staleActorShift, [
+        'direction' => 'in',
+        'amount_paisa' => 500,
+        'reason' => 'Stale deactivated actor movement',
+    ]))->toThrow(AuthorizationException::class);
+
+    expect(fn () => $closeShift->execute($staleCashier, $staleActorShift, [
+        'counted_cash_paisa' => 5_000,
+    ]))->toThrow(AuthorizationException::class);
+
+    // Close via owner so staleCashier has no open shift, then prove stale actor cannot open a new shift either
+    $closeShift->execute($ownerA, $staleActorShift, ['counted_cash_paisa' => 5_000]);
+
+    expect(fn () => $openShift->execute($staleCashier, [
+        'branch_id' => $branchA1->getKey(),
+        'opening_cash_paisa' => 0,
+    ]))->toThrow(AuthorizationException::class);
 });
