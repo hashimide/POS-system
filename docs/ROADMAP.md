@@ -318,8 +318,8 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 *Goal: Open shifts, record drawer movements, complete cash sales atomically with idempotency.*
 - [x] `shifts`, `cash_movements` (`phase-4a-shifts`)
 - [x] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation with `CalculateShiftCashSales` seam, max one open shift per cashier)
-- [ ] `sales`, `sale_items`, `payments` (`phase-4b-checkout`)
-- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`, and wiring cash sales into `CloseShift`)
+- [x] `sales`, `sale_items`, `payments` (`phase-4b-checkout`)
+- [x] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`, and wiring cash sales into `CloseShift`)
 - **Done when:** Pest tests prove money math, multi-pack stock deduction, zero-stock blocking, concurrency locking, idempotency, and shift reconciliation.
 
 ### Phase 5 — Reports (`phase-5-reports`)
