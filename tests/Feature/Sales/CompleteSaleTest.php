@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\DocumentCounters\NextDocumentNumber;
 use App\Actions\Sales\CompleteSale;
 use App\Actions\Shifts\CloseShift;
 use App\Actions\Shifts\OpenShift;
 use App\Actions\Shifts\RecordCashMovement;
+use App\Enums\DocumentCounterType;
 use App\Enums\PaymentMethod;
 use App\Enums\StockMovementType;
 use App\Models\Branch;
@@ -23,7 +25,9 @@ use App\Models\User;
 use App\Models\VariantPack;
 use App\Support\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 
 afterEach(function (): void {
@@ -482,6 +486,147 @@ it('AC5: enforces idempotency replay (including at zero stock and after shift cl
         ->and($saleB->receipt_no)->toBe('RCP-000001');
 });
 
+it('AC4 & AC5: rolls back branch_stock and document_counters atomically on mid-transaction crash and recovers cleanly on 23505 idempotency races', function () {
+    $fx = buildCheckoutFixture();
+    $openShift = new OpenShift;
+
+    $cashierShift = $openShift->execute($fx['cashier'], [
+        'branch_id' => $fx['branch']->getKey(),
+        'opening_cash_paisa' => 0,
+    ]);
+    $otherCashier = User::factory()->cashier($fx['branch'])->create();
+    $otherCashierShift = $openShift->execute($otherCashier, [
+        'branch_id' => $fx['branch']->getKey(),
+        'opening_cash_paisa' => 0,
+    ]);
+    $ownerShift = $openShift->execute($fx['owner'], [
+        'branch_id' => $fx['branch']->getKey(),
+        'opening_cash_paisa' => 0,
+    ]);
+
+    // 1. Mid-transaction crash AFTER branch_stock deduction and document_counters increment
+    $crashingCounter = new class extends NextDocumentNumber
+    {
+        public function execute(int $tenantId, int $branchId, DocumentCounterType $type): string
+        {
+            parent::execute($tenantId, $branchId, $type);
+
+            throw new RuntimeException('Simulated crash after counter allocation');
+        }
+    };
+
+    expect(fn () => (new CompleteSale($crashingCounter))->execute($fx['cashier'], [
+        'shift_id' => $cashierShift->getKey(),
+        'idempotency_key' => 'crash-rollback-key',
+        'items' => [['variant_pack_id' => $fx['boxPack']->getKey(), 'quantity' => 1]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 32_000],
+    ]))->toThrow(RuntimeException::class, 'Simulated crash after counter allocation');
+
+    // Stock, counter, sales, sale_items, payments, and stock_movements all rolled back cleanly
+    expect((string) BranchStock::withoutTenantScope()->where('variant_id', $fx['pencilVariant']->getKey())->firstOrFail()->quantity)->toBe('100.000')
+        ->and(DocumentCounter::withoutTenantScope()->where('branch_id', $fx['branch']->getKey())->where('type', 'receipt')->exists())->toBeFalse()
+        ->and(Sale::withoutTenantScope()->count())->toBe(0)
+        ->and(SaleItem::withoutTenantScope()->count())->toBe(0)
+        ->and(Payment::withoutTenantScope()->count())->toBe(0)
+        ->and(StockMovement::withoutTenantScope()->count())->toBe(0);
+
+    // 2. Real PostgreSQL 23505 sales_tenant_idempotency_key_unique race:
+    // Simulate a competing transaction committing the same key right after pre-check & counter increment.
+    $insertCompetingSale = function (string $idempotencyKey, string $receiptNo) use ($cashierShift): void {
+        Sale::factory()->forShift($cashierShift)->create([
+            'receipt_no' => $receiptNo,
+            'idempotency_key' => $idempotencyKey,
+            'subtotal_paisa' => 1_500,
+            'discount_paisa' => 0,
+            'total_paisa' => 1_500,
+        ]);
+    };
+
+    // 2a. Unauthorized other cashier hits 23505 -> stock/counter roll back and resolveIdempotentReplay throws 403
+    $reseedAfterRollback = false;
+    Event::listen(TransactionRolledBack::class, function () use (&$reseedAfterRollback, $insertCompetingSale): void {
+        if ($reseedAfterRollback) {
+            $reseedAfterRollback = false;
+            $insertCompetingSale('race-key-403', 'RCP-900001');
+        }
+    });
+
+    $racingCounter403 = new class($insertCompetingSale, $reseedAfterRollback) extends NextDocumentNumber
+    {
+        public function __construct(
+            private readonly Closure $insertCompetingSale,
+            private bool &$reseedAfterRollback,
+        ) {}
+
+        public function execute(int $tenantId, int $branchId, DocumentCounterType $type): string
+        {
+            $number = parent::execute($tenantId, $branchId, $type);
+            $this->reseedAfterRollback = true;
+            ($this->insertCompetingSale)('race-key-403', 'RCP-900001');
+
+            return $number;
+        }
+    };
+
+    expect(fn () => (new CompleteSale($racingCounter403))->execute($otherCashier, [
+        'shift_id' => $otherCashierShift->getKey(),
+        'idempotency_key' => 'race-key-403',
+        'items' => [['variant_pack_id' => $fx['singlePack']->getKey(), 'quantity' => 1]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 1_500],
+    ]))->toThrow(AuthorizationException::class);
+
+    // Losing transaction rolled back branch_stock and document_counters completely
+    expect((string) BranchStock::withoutTenantScope()->where('variant_id', $fx['pencilVariant']->getKey())->firstOrFail()->quantity)->toBe('100.000')
+        ->and(DocumentCounter::withoutTenantScope()->where('branch_id', $fx['branch']->getKey())->where('type', 'receipt')->exists())->toBeFalse();
+
+    // 2b. Shop owner (authorized viewer, different actor) hits 23505 -> stock/counter roll back and throws 422 idempotency_key_conflict
+    $reseedOwnerConflict = false;
+    Event::listen(TransactionRolledBack::class, function () use (&$reseedOwnerConflict, $insertCompetingSale): void {
+        if ($reseedOwnerConflict) {
+            $reseedOwnerConflict = false;
+            $insertCompetingSale('race-key-422', 'RCP-900002');
+        }
+    });
+
+    $racingCounter422 = new class($insertCompetingSale, $reseedOwnerConflict) extends NextDocumentNumber
+    {
+        public function __construct(
+            private readonly Closure $insertCompetingSale,
+            private bool &$reseedOwnerConflict,
+        ) {}
+
+        public function execute(int $tenantId, int $branchId, DocumentCounterType $type): string
+        {
+            $number = parent::execute($tenantId, $branchId, $type);
+            $this->reseedOwnerConflict = true;
+            ($this->insertCompetingSale)('race-key-422', 'RCP-900002');
+
+            return $number;
+        }
+    };
+
+    expect(fn () => (new CompleteSale($racingCounter422))->execute($fx['owner'], [
+        'shift_id' => $ownerShift->getKey(),
+        'idempotency_key' => 'race-key-422',
+        'items' => [['variant_pack_id' => $fx['singlePack']->getKey(), 'quantity' => 1]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 1_500],
+    ]))->toThrow(ValidationException::class, __('messages.idempotency_key_conflict'));
+
+    expect((string) BranchStock::withoutTenantScope()->where('variant_id', $fx['pencilVariant']->getKey())->firstOrFail()->quantity)->toBe('100.000')
+        ->and(DocumentCounter::withoutTenantScope()->where('branch_id', $fx['branch']->getKey())->where('type', 'receipt')->exists())->toBeFalse();
+
+    // Next normal sale still receives RCP-000001 with zero counter gap
+    $validSale = (new CompleteSale)->execute($fx['cashier'], [
+        'shift_id' => $cashierShift->getKey(),
+        'idempotency_key' => 'post-crash-valid',
+        'items' => [['variant_pack_id' => $fx['singlePack']->getKey(), 'quantity' => 1]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 1_500],
+    ]);
+
+    expect($validSale->receipt_no)->toBe('RCP-000001')
+        ->and((string) BranchStock::withoutTenantScope()->where('variant_id', $fx['pencilVariant']->getKey())->firstOrFail()->quantity)->toBe('99.000');
+});
+
 it('AC6 & AC7: wires live cash sales (net of change) into CloseShift reconciliation and blocks unauthorized/stale-actor checkouts', function () {
     $fx = buildCheckoutFixture();
     $openShift = new OpenShift;
@@ -514,18 +659,50 @@ it('AC6 & AC7: wires live cash sales (net of change) into CloseShift reconciliat
     $recordMovement->execute($fx['cashier'], $shift, ['direction' => 'in', 'amount_paisa' => 4_000, 'reason' => 'Float top-up']);
     $recordMovement->execute($fx['manager'], $shift, ['direction' => 'out', 'amount_paisa' => 7_500, 'reason' => 'Safe drop']);
 
-    // Expected cash: 10,000 + (32,000 + 2,850) + 4,000 - 7,500 = 41,350
+    // Complete competing cash sales on (a) another shift in the same branch, (b) a second branch in the same tenant,
+    // and (c) another tenant BEFORE closing $shift to prove strict shift/branch/tenant isolation in CalculateShiftCashSales.
+    $otherShift = $openShift->execute($fx['manager'], [
+        'branch_id' => $fx['branch']->getKey(),
+        'opening_cash_paisa' => 0,
+    ]);
+    $completeSale->execute($fx['manager'], [
+        'shift_id' => $otherShift->getKey(),
+        'idempotency_key' => 'other-shift-same-branch',
+        'items' => [['variant_pack_id' => $fx['servicePack']->getKey(), 'quantity' => 1]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 5_000],
+    ]);
+
+    $branchA2 = Branch::factory()->forTenant($fx['tenant'])->create(['name' => 'Second Branch']);
+    $ownerShiftA2 = $openShift->execute($fx['owner'], [
+        'branch_id' => $branchA2->getKey(),
+        'opening_cash_paisa' => 0,
+    ]);
+    $completeSale->execute($fx['owner'], [
+        'shift_id' => $ownerShiftA2->getKey(),
+        'idempotency_key' => 'second-branch-sale',
+        'items' => [['variant_pack_id' => $fx['servicePack']->getKey(), 'quantity' => 2]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 10_000],
+    ]);
+
+    $fxB = buildCheckoutFixture();
+    $shiftB = $openShift->execute($fxB['cashier'], [
+        'branch_id' => $fxB['branch']->getKey(),
+        'opening_cash_paisa' => 0,
+    ]);
+    $completeSale->execute($fxB['cashier'], [
+        'shift_id' => $shiftB->getKey(),
+        'idempotency_key' => 'other-tenant-sale',
+        'items' => [['variant_pack_id' => $fxB['servicePack']->getKey(), 'quantity' => 3]],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 15_000],
+    ]);
+
+    // Expected cash for $shift only: 10,000 + (32,000 + 2,850) + 4,000 - 7,500 = 41,350
     $closed = $closeShift->execute($fx['cashier'], $shift, ['counted_cash_paisa' => 41_350]);
 
     expect($closed->expected_cash_paisa)->toBe(41_350)
         ->and($closed->variancePaisa())->toBe(0);
 
     // Another user cannot sell on someone else's shift (403)
-    $otherShift = $openShift->execute($fx['manager'], [
-        'branch_id' => $fx['branch']->getKey(),
-        'opening_cash_paisa' => 0,
-    ]);
-
     expect(fn () => $completeSale->execute($fx['cashier'], [
         'shift_id' => $otherShift->getKey(),
         'idempotency_key' => 'wrong-shift-owner',
@@ -551,12 +728,6 @@ it('AC6 & AC7: wires live cash sales (net of change) into CloseShift reconciliat
     ]))->toThrow(AuthorizationException::class);
 
     // Cross-tenant shift_id and cross-tenant variant_pack_id rejected without leaking foreign records
-    $fxB = buildCheckoutFixture();
-    $shiftB = $openShift->execute($fxB['cashier'], [
-        'branch_id' => $fxB['branch']->getKey(),
-        'opening_cash_paisa' => 0,
-    ]);
-
     expect(fn () => $completeSale->execute($fx['manager'], [
         'shift_id' => $shiftB->getKey(),
         'idempotency_key' => 'cross-tenant-shift',
