@@ -72,3 +72,5 @@ date | stage | slug | note
 2026-12-16 | built | phase-4b-checkout | task 2: Add PaymentMethod enum, Money::multiplyQuantityByPaisa & exceedsDiscountBps, and optional cashier_max_discount_bps on UpdateShopSettings
 
 2026-12-16 | built | phase-4b-checkout | task 3: Add Sale, SaleItem, and Payment models, immutability hooks, inverse relations, and factories
+
+2026-12-16 | built | phase-4b-checkout | task 4: Add SalePolicy, SaleItemPolicy, and PaymentPolicy with RBAC and cost-visibility tests
