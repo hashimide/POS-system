@@ -79,3 +79,4 @@ date | stage | slug | note
 
 2026-12-16 | shipped | phase-4b-checkout | Auditor PASS, full gate green (341 passed, 2952 assertions)
 2026-12-16 | planned | phase-5-reports | Risky
+2026-12-16 | built | phase-5-reports | task 1: Add SalesReportPeriod enum and immutable report DTOs with cashier profit-key omission
