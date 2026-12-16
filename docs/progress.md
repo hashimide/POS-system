@@ -78,3 +78,4 @@ date | stage | slug | note
 2026-12-16 | built | phase-4b-checkout | task 5: Add checkout localization keys, implement CompleteSale, wire CalculateShiftCashSales into live payments, and add end-to-end tests
 
 2026-12-16 | shipped | phase-4b-checkout | Auditor PASS, full gate green (341 passed, 2952 assertions)
+2026-12-16 | planned | phase-5-reports | Risky
