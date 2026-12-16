@@ -3,7 +3,7 @@
 - **Slug:** phase-5-reports
 - **Tier:** Risky (chosen by user)
 - **Tier reason:** Financial/costing aggregation math (net sales, discounts, 4-decimal COGS -> half-up paisa, gross profit without floats), PostgreSQL branch-timezone calendar bucketing, and strict role/tenant/branch access boundaries (cashiers scoped to own shift with COGS/gross profit hidden).
-- **Status:** building
+- **Status:** shipped
 - **Created:** 2026-12-16
 - **Decisions log:**
   - 2026-12-16: User confirmed tier `Risky` for single vertical slice `phase-5-reports`.
@@ -75,13 +75,24 @@
 - Schema changes or new database migrations.
 
 ## Acceptance criteria
-- [ ] AC1: Daily, weekly (ISO Monday start), and monthly reports bucket multi-day seeded sales accurately in each branch's timezone (`Asia/Karachi` and non-Karachi branches across midnight, Sunday-to-Monday, and month-end boundaries), independent of PostgreSQL session timezone, and zero-fill empty calendar periods while rejecting invalid dates, inverted ranges, and oversized spans with 422.
-- [ ] AC2: Summary, period buckets, branch breakdown, and cashier breakdown reconcile identically (`SUM(periods) === SUM(branches) === SUM(cashiers) === summary`) for multi-item sales (no join fan-out) and historical sales on inactive branches or deactivated staff.
-- [ ] AC3: COGS and gross profit use float-free exact per-line half-up rounding matching `Cost::lineTotalPaisa`, handle decimal pack quantities, 4-decimal weighted average costs, `track_stock = false` items (`0` COGS), and 100%-discounted sales (negative gross profit), and surface 422 on 64-bit overflow.
-- [ ] AC4: Access control enforces role and tenant boundaries — `shop_owner` sees all own-tenant branches + COGS/profit; `manager` sees only assigned branch + COGS/profit (403 on other branch/shift/branch-staff); `cashier` sees only own shift (403 if `shift_id` omitted or another cashier/shift/branch) with `includesProfit = false`, null DTO profit fields, and `cogs_paisa`/`gross_profit_paisa` keys absent from `toArray()`; cross-tenant filter IDs return 422 and never leak data; inactive users and suspended tenants return 403.
-- [ ] AC5: All 7 new report validation localization keys exist with strict parity across `en`, `ur-Latn`, and `ur`, and full Pest + Pint gates pass against PostgreSQL 16.
+- [x] AC1: Daily, weekly (ISO Monday start), and monthly reports bucket multi-day seeded sales accurately in each branch's timezone (`Asia/Karachi` and non-Karachi branches across midnight, Sunday-to-Monday, and month-end boundaries), independent of PostgreSQL session timezone, and zero-fill empty calendar periods while rejecting invalid dates, inverted ranges, and oversized spans with 422.
+- [x] AC2: Summary, period buckets, branch breakdown, and cashier breakdown reconcile identically (`SUM(periods) === SUM(branches) === SUM(cashiers) === summary`) for multi-item sales (no join fan-out) and historical sales on inactive branches or deactivated staff.
+- [x] AC3: COGS and gross profit use float-free exact per-line half-up rounding matching `Cost::lineTotalPaisa`, handle decimal pack quantities, 4-decimal weighted average costs, `track_stock = false` items (`0` COGS), and 100%-discounted sales (negative gross profit), and surface 422 on 64-bit overflow.
+- [x] AC4: Access control enforces role and tenant boundaries — `shop_owner` sees all own-tenant branches + COGS/profit; `manager` sees only assigned branch + COGS/profit (403 on other branch/shift/branch-staff); `cashier` sees only own shift (403 if `shift_id` omitted or another cashier/shift/branch) with `includesProfit = false`, null DTO profit fields, and `cogs_paisa`/`gross_profit_paisa` keys absent from `toArray()`; cross-tenant filter IDs return 422 and never leak data; inactive users and suspended tenants return 403.
+- [x] AC5: All 7 new report validation localization keys exist with strict parity across `en`, `ur-Latn`, and `ur`, and full Pest + Pint gates pass against PostgreSQL 16.
 
 ## Ordered tasks (1 commit each)
 - [x] 1. Add `SalesReportPeriod` enum and immutable report DTOs with cashier profit-key omission — files: `app/Enums/SalesReportPeriod.php`, `app/Data/Reports/{SalesReportTotals,SalesReportPeriodRow,SalesReportBranchRow,SalesReportCashierRow,SalesReport}.php`, `tests/Unit/Reports/SalesReportDtoTest.php` — covers: AC3, AC4
 - [x] 2. Extend `SalePolicy` with `viewReport` and `viewProfitReport` gates and policy tests — files: `app/Policies/SalePolicy.php`, `tests/Feature/Reports/SalesReportPolicyTest.php` — covers: AC4
 - [x] 3. Add Phase 5 localization keys and implement `GenerateSalesReport` action with PostgreSQL feature tests — files: `lang/{en,ur-Latn,ur}/messages.php`, `app/Actions/Reports/GenerateSalesReport.php`, `tests/Feature/Reports/GenerateSalesReportTest.php` — covers: AC1, AC2, AC3, AC4, AC5
+
+## Audit Verdict
+- **Verdict:** `PASS / MERGE READY` (Round 2, 2026-12-16)
+- **Resolved Must-Fix (Round 1 -> commit `bbd787e`):**
+  - `[P0]` Bounded report years to `1900..9998` in `GenerateSalesReport::parseDate()` so extreme valid dates (`0001-01-01`, `9999-12-31`) return 422 instead of triggering PHP year-10000 or PostgreSQL year-0000 500 crashes.
+  - `[Test]` Added exact even-`.5` paisa half-up tie rounding assertions (`10002.5 -> 10003`, `2.5 -> 3`), mid-week cross-year ISO weekly Monday-start + gap-week test (`2026-01-01` Thu -> `2025-12-29` Mon), empty-result SQL `GROUPING SETS` path on non-empty branches (owner + cashier), and AC4 security edge tests (DB-only stale-actor deactivation, cross-branch owner filter isolation for managers, anti-oracle 403 on own-branch + other-branch shift, and closed-shift cashier reporting).
+- **Optional (P2 / Nits, left unimplemented):**
+  - COGS-only 64-bit overflow test case where revenue fits in 64-bit int.
+  - `parseOptionalPositiveInt` reuses `validation.integer` for `0`/negative ints (matches `CompleteSale`).
+  - Optional assertion on `$quietCashierReport->toArray()['periods'][0]` keys and positive boundary smoke test at `1900-01-01` / `9998-12-31`.
+- **Full Gate:** Pint PASS (216 files), `tsc --noEmit` PASS, `npm run build` PASS, Pest PASS (349 passed, 3,261 assertions on PostgreSQL 16).
