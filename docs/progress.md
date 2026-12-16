@@ -66,3 +66,5 @@ date | stage | slug | note
 2026-12-16 | shipped | phase-4a-shifts | Auditor PASS, full gate green (314 passed, 2645 assertions)
 
 2026-12-16 | planned | phase-4b-checkout | Risky
+
+2026-12-16 | built | phase-4b-checkout | task 1: Add PostgreSQL migrations for cashier_max_discount_bps, sales, sale_items, payments, and stock_movements sale CHECK and sync ROADMAP
