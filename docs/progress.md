@@ -74,3 +74,5 @@ date | stage | slug | note
 2026-12-16 | built | phase-4b-checkout | task 3: Add Sale, SaleItem, and Payment models, immutability hooks, inverse relations, and factories
 
 2026-12-16 | built | phase-4b-checkout | task 4: Add SalePolicy, SaleItemPolicy, and PaymentPolicy with RBAC and cost-visibility tests
+
+2026-12-16 | built | phase-4b-checkout | task 5: Add checkout localization keys, implement CompleteSale, wire CalculateShiftCashSales into live payments, and add end-to-end tests
