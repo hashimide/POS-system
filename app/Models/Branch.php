@@ -98,4 +98,14 @@ class Branch extends Model
     {
         return $this->hasMany(Shift::class);
     }
+
+    /**
+     * Get the sales completed in this branch.
+     *
+     * @return HasMany<Sale, $this>
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
 }

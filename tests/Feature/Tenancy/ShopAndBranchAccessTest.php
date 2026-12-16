@@ -30,6 +30,33 @@ it('AC6: allows shop_owner to update own tenant name via UpdateShopSettings with
         ->toThrow(ValidationException::class);
 });
 
+it('AC2: validates and updates optional cashier_max_discount_bps via UpdateShopSettings', function () {
+    $tenant = Tenant::factory()->active()->create(['name' => 'Discount Shop']);
+    $owner = User::factory()->forTenant($tenant)->owner()->create();
+    $action = new UpdateShopSettings;
+
+    expect($tenant->fresh()->cashier_max_discount_bps)->toBe(500);
+
+    // Omitting cashier_max_discount_bps preserves existing value
+    $updated = $action->execute($owner, $tenant, ['name' => 'Discount Shop Renamed']);
+    expect($updated->cashier_max_discount_bps)->toBe(500);
+
+    // Boundary values 0 and 10000 and numeric strings accepted
+    expect($action->execute($owner, $tenant, ['name' => 'Discount Shop', 'cashier_max_discount_bps' => 0])->cashier_max_discount_bps)->toBe(0)
+        ->and($action->execute($owner, $tenant, ['name' => 'Discount Shop', 'cashier_max_discount_bps' => '10000'])->cashier_max_discount_bps)->toBe(10_000)
+        ->and($action->execute($owner, $tenant, ['name' => 'Discount Shop', 'cashier_max_discount_bps' => 750])->cashier_max_discount_bps)->toBe(750);
+
+    // Invalid types and out-of-range values rejected (bool, float, null, negative, >10000, decimal string)
+    foreach ([true, false, 500.0, 12.5, null, -1, 10_001, '500.5', 'abc'] as $invalidBps) {
+        expect(fn () => $action->execute($owner, $tenant, [
+            'name' => 'Discount Shop',
+            'cashier_max_discount_bps' => $invalidBps,
+        ]))->toThrow(ValidationException::class);
+    }
+
+    expect($tenant->fresh()->cashier_max_discount_bps)->toBe(750);
+});
+
 it('AC6: allows shop_owner to create and update branches in own tenant with Asia/Karachi default timezone', function () {
     $tenantA = Tenant::factory()->create();
     $tenantB = Tenant::factory()->create();

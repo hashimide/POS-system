@@ -64,3 +64,17 @@ date | stage | slug | note
 2026-12-16 | built | phase-4a-shifts | task 5: Add shift localization keys, CalculateShiftCashSales seam, OpenShift, RecordCashMovement, and CloseShift actions with tests
 
 2026-12-16 | shipped | phase-4a-shifts | Auditor PASS, full gate green (314 passed, 2645 assertions)
+
+2026-12-16 | planned | phase-4b-checkout | Risky
+
+2026-12-16 | built | phase-4b-checkout | task 1: Add PostgreSQL migrations for cashier_max_discount_bps, sales, sale_items, payments, and stock_movements sale CHECK and sync ROADMAP
+
+2026-12-16 | built | phase-4b-checkout | task 2: Add PaymentMethod enum, Money::multiplyQuantityByPaisa & exceedsDiscountBps, and optional cashier_max_discount_bps on UpdateShopSettings
+
+2026-12-16 | built | phase-4b-checkout | task 3: Add Sale, SaleItem, and Payment models, immutability hooks, inverse relations, and factories
+
+2026-12-16 | built | phase-4b-checkout | task 4: Add SalePolicy, SaleItemPolicy, and PaymentPolicy with RBAC and cost-visibility tests
+
+2026-12-16 | built | phase-4b-checkout | task 5: Add checkout localization keys, implement CompleteSale, wire CalculateShiftCashSales into live payments, and add end-to-end tests
+
+2026-12-16 | shipped | phase-4b-checkout | Auditor PASS, full gate green (341 passed, 2952 assertions)
