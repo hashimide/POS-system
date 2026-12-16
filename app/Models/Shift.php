@@ -123,4 +123,14 @@ class Shift extends Model
     {
         return $this->hasMany(CashMovement::class);
     }
+
+    /**
+     * Get the sales completed during this shift.
+     *
+     * @return HasMany<Sale, $this>
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
 }
