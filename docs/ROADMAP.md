@@ -324,8 +324,8 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 ### Phase 5 — Reports (`phase-5-reports`)
 *Goal: Accurate day, week, and month sales & profit summaries.*
-- [ ] Daily, weekly (Monday start), and monthly sales report queries respecting branch timezone (`Asia/Karachi`)
-- [ ] Per-cashier and per-branch breakdowns; COGS & gross profit hidden from cashiers
+- [x] Daily, weekly (Monday start), and monthly sales report queries respecting branch timezone (`Asia/Karachi`)
+- [x] Per-cashier and per-branch breakdowns; COGS & gross profit hidden from cashiers
 - **Done when:** Report totals and profit figures match seeded multi-day sales in feature tests.
 
 ### Phase 6 — MVP Screens (`phase-6-mvp-screens`)
@@ -392,3 +392,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-15 | Added `tenant_id` to `goods_receipt_items` (composite FKs and fail-closed `BelongsToTenant`), adopted per-pack 4-decimal GRN `unit_cost`, and enforced posted-GRN and `stock_movements` immutability with PostgreSQL triggers | Hashim |
 | 2026-12-16 | Split Phase 4 into `phase-4a-shifts` and `phase-4b-checkout`; added `closed_by` to `shifts` (supporting supervisor drawer movements and close attribution), enforced one-open-shift-per-user via partial unique index, and enforced shift and `cash_movements` immutability with PostgreSQL triggers | Hashim |
 | 2026-12-16 | Added `cashier_max_discount_bps` (`0..10000`, default `500`) on `tenants`, `tenant_id` on `sale_items`, `request_fingerprint` (`char(64)`) on `sales` for strict idempotency payload verification, per-base-unit `sale_items.unit_cost` snapshots, and PostgreSQL immutability/`FOR SHARE` open-shift triggers on `sales`, `sale_items`, and `payments` | Hashim |
+| 2026-12-16 | Implemented Phase 5 reporting via a single atomic PostgreSQL `GROUPING SETS` query with double-`AT TIME ZONE` branch-local bucketing, per-line half-up paisa COGS, gross profit `(subtotal - discount) - cogs`, dense zero-filled period series (years `1900..9998`), and full SQL/DTO omission of cost/profit fields for cashiers | Hashim |
