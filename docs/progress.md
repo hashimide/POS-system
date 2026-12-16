@@ -78,3 +78,8 @@ date | stage | slug | note
 2026-12-16 | built | phase-4b-checkout | task 5: Add checkout localization keys, implement CompleteSale, wire CalculateShiftCashSales into live payments, and add end-to-end tests
 
 2026-12-16 | shipped | phase-4b-checkout | Auditor PASS, full gate green (341 passed, 2952 assertions)
+2026-12-16 | planned | phase-5-reports | Risky
+2026-12-16 | built | phase-5-reports | task 1: Add SalesReportPeriod enum and immutable report DTOs with cashier profit-key omission
+2026-12-16 | built | phase-5-reports | task 2: Extend SalePolicy with viewReport and viewProfitReport gates and policy tests
+2026-12-16 | built | phase-5-reports | task 3: Add Phase 5 localization keys and implement GenerateSalesReport action with PostgreSQL feature tests
+2026-12-16 | shipped | phase-5-reports | Auditor PASS, full gate green (349 passed, 3261 assertions)
