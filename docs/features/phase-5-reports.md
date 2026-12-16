@@ -83,5 +83,5 @@
 
 ## Ordered tasks (1 commit each)
 - [x] 1. Add `SalesReportPeriod` enum and immutable report DTOs with cashier profit-key omission — files: `app/Enums/SalesReportPeriod.php`, `app/Data/Reports/{SalesReportTotals,SalesReportPeriodRow,SalesReportBranchRow,SalesReportCashierRow,SalesReport}.php`, `tests/Unit/Reports/SalesReportDtoTest.php` — covers: AC3, AC4
-- [ ] 2. Extend `SalePolicy` with `viewReport` and `viewProfitReport` gates and policy tests — files: `app/Policies/SalePolicy.php`, `tests/Feature/Reports/SalesReportPolicyTest.php` — covers: AC4
+- [x] 2. Extend `SalePolicy` with `viewReport` and `viewProfitReport` gates and policy tests — files: `app/Policies/SalePolicy.php`, `tests/Feature/Reports/SalesReportPolicyTest.php` — covers: AC4
 - [ ] 3. Add Phase 5 localization keys and implement `GenerateSalesReport` action with PostgreSQL feature tests — files: `lang/{en,ur-Latn,ur}/messages.php`, `app/Actions/Reports/GenerateSalesReport.php`, `tests/Feature/Reports/GenerateSalesReportTest.php` — covers: AC1, AC2, AC3, AC4, AC5
