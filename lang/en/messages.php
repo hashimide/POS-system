@@ -69,4 +69,11 @@ return [
     'tendered_insufficient' => 'Tendered cash must be at least the sale total.',
     'idempotency_key_required' => 'A non-empty idempotency key is required for checkout.',
     'idempotency_key_conflict' => 'This idempotency key was already used for a different checkout request.',
+    'report_period_invalid' => 'Report period must be daily, weekly, or monthly.',
+    'report_date_invalid' => 'Date must be a valid calendar date in YYYY-MM-DD format.',
+    'report_date_range_invalid' => 'The end date must be on or after the start date.',
+    'report_date_range_too_large' => 'The selected date range exceeds the maximum allowed span for this report period.',
+    'invalid_cashier_for_tenant' => 'The selected staff member does not belong to this shop.',
+    'invalid_shift_for_branch' => 'The selected shift does not belong to the selected branch.',
+    'report_total_overflow' => 'The aggregated report total exceeds the supported range.',
 ];
