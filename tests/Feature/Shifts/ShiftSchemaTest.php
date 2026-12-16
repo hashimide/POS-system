@@ -356,7 +356,11 @@ it('AC1: enforces immutability and transition triggers on shifts and cash_moveme
 });
 
 it('AC1: rolls back and re-applies Phase 4a migrations cleanly', function () {
-    Artisan::call('migrate:rollback', ['--step' => 2]);
+    $steps = DB::table('migrations')
+        ->where('migration', '>=', '2026_12_16_000016_create_shifts_table')
+        ->count();
+
+    Artisan::call('migrate:rollback', ['--step' => $steps]);
 
     expect(Schema::hasTable('cash_movements'))->toBeFalse()
         ->and(Schema::hasTable('shifts'))->toBeFalse();

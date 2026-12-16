@@ -359,7 +359,11 @@ it('AC1: enforces CHECK constraints, stock_movements sale rules, and immutabilit
 });
 
 it('AC1: rolls back and re-applies Phase 4b migrations cleanly', function () {
-    Artisan::call('migrate:rollback', ['--step' => 5]);
+    $steps = DB::table('migrations')
+        ->where('migration', '>=', '2026_12_16_000018_add_cashier_max_discount_bps_to_tenants_table')
+        ->count();
+
+    Artisan::call('migrate:rollback', ['--step' => $steps]);
 
     expect(Schema::hasTable('payments'))->toBeFalse()
         ->and(Schema::hasTable('sale_items'))->toBeFalse()
