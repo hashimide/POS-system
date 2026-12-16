@@ -190,6 +190,45 @@ final class Money
     }
 
     /**
+     * Multiply an exact 3-decimal quantity by a non-negative integer unit price in paisa (round half-up).
+     */
+    public static function multiplyQuantityByPaisa(string $quantity, int $unitPricePaisa): int
+    {
+        if ($unitPricePaisa < 0) {
+            throw new InvalidArgumentException('Unit price in paisa cannot be negative.');
+        }
+
+        $normalizedQuantity = Quantity::normalize($quantity, allowsDecimal: true, allowZero: true);
+        $product = bcmul($normalizedQuantity, (string) $unitPricePaisa, Quantity::SCALE);
+        [$whole, $fraction] = explode('.', $product, 2);
+
+        $whole = ltrim($whole, '0');
+        $whole = $whole === '' ? '0' : $whole;
+
+        if ($fraction[0] >= '5') {
+            $whole = bcadd($whole, '1', 0);
+        }
+
+        return self::parseWholePaisa($whole, allowZero: true, allowNegative: false);
+    }
+
+    /**
+     * Determine whether a line discount exceeds the allowed basis-point cap (discount * 10000 > gross * bps) without overflow.
+     */
+    public static function exceedsDiscountBps(int $discountPaisa, int $grossPaisa, int $maxDiscountBps): bool
+    {
+        if ($discountPaisa < 0 || $grossPaisa < 0 || $maxDiscountBps < 0 || $maxDiscountBps > 10_000) {
+            throw new InvalidArgumentException('Discount parameters must be non-negative and basis points must be within 0..10000.');
+        }
+
+        return bccomp(
+            bcmul((string) $discountPaisa, '10000', 0),
+            bcmul((string) $grossPaisa, (string) $maxDiscountBps, 0),
+            0,
+        ) > 0;
+    }
+
+    /**
      * Format whole integer paisa as an exact two-decimal string (e.g., 1500 -> "15.00").
      */
     public static function formatDecimal(int $paisa): string
