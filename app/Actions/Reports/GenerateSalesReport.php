@@ -25,6 +25,10 @@ use InvalidArgumentException;
 
 class GenerateSalesReport
 {
+    private const int MIN_REPORT_YEAR = 1900;
+
+    private const int MAX_REPORT_YEAR = 9998;
+
     private const int GROUPING_SUMMARY = 7;
 
     private const int GROUPING_PERIOD = 3;
@@ -245,7 +249,7 @@ class GenerateSalesReport
         $month = (int) $matches[2];
         $day = (int) $matches[3];
 
-        if (! checkdate($month, $day, $year)) {
+        if ($year < self::MIN_REPORT_YEAR || $year > self::MAX_REPORT_YEAR || ! checkdate($month, $day, $year)) {
             throw ValidationException::withMessages([
                 $field => __('messages.report_date_invalid'),
             ]);

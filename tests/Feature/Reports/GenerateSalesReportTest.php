@@ -4,6 +4,7 @@ use App\Actions\Purchasing\CreateDraftGoodsReceipt;
 use App\Actions\Purchasing\PostGoodsReceipt;
 use App\Actions\Reports\GenerateSalesReport;
 use App\Actions\Sales\CompleteSale;
+use App\Actions\Shifts\CloseShift;
 use App\Actions\Shifts\OpenShift;
 use App\Data\Reports\SalesReport;
 use App\Enums\SalesReportPeriod;
@@ -408,6 +409,7 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
     $shiftB = Shift::factory()->forBranch($branchB)->forUser($ownerB)->create();
 
     $openShift = app(OpenShift::class);
+    $closeShift = app(CloseShift::class);
     $completeSale = app(CompleteSale::class);
     $generateReport = app(GenerateSalesReport::class);
 
@@ -446,12 +448,24 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
         'payment' => ['method' => 'cash', 'tendered_paisa' => 6000],
     ]);
 
-    // Owner sale in Karachi branch: 1 piece = 1500 paisa
+    // Owner sale in Karachi branch: 1 piece = 1500 paisa, then close and sell in Dubai branch too (8 pieces = 12000 paisa)
     $completeSale->execute($shop['owner'], [
         'shift_id' => $shiftOwnerInKarachi->id,
         'idempotency_key' => 'rbac-sale-owner',
         'items' => [['variant_pack_id' => $shop['pencilPiece']->id, 'quantity' => '1']],
         'payment' => ['method' => 'cash', 'tendered_paisa' => 1500],
+    ]);
+    $closeShift->execute($shop['owner'], $shiftOwnerInKarachi, ['counted_cash_paisa' => 6500]);
+
+    $shiftOwnerInDubai = $openShift->execute($shop['owner'], [
+        'branch_id' => $shop['dubaiBranch']->id,
+        'opening_cash_paisa' => 5000,
+    ]);
+    $completeSale->execute($shop['owner'], [
+        'shift_id' => $shiftOwnerInDubai->id,
+        'idempotency_key' => 'rbac-sale-owner-dubai',
+        'items' => [['variant_pack_id' => $shop['pencilPiece']->id, 'quantity' => '8']],
+        'payment' => ['method' => 'cash', 'tendered_paisa' => 12000],
     ]);
 
     // Dubai branch sale: 10 pieces = 15000 paisa
@@ -483,7 +497,7 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
         ->and($managerReport->summary->cogsPaisa)->toBeGreaterThan(0)
         ->and($managerReport->branches)->toHaveCount(1);
 
-    // Manager can filter by owner (who sold in Karachi)
+    // Manager can filter by owner (who sold in both Karachi and Dubai) and sees ONLY Karachi sale (no cross-branch leak)
     $managerOwnerFilter = $generateReport->execute($shop['managerKarachi'], [
         'period' => 'daily',
         'from_date' => '2026-12-15',
@@ -493,7 +507,7 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
     expect($managerOwnerFilter->summary->saleCount)->toBe(1)
         ->and($managerOwnerFilter->summary->netSalesPaisa)->toBe(1500);
 
-    // Manager denied probing Dubai branch, Dubai shift, or Dubai cashier (403)
+    // Manager denied probing Dubai branch, Dubai shift (with or without own branch_id -> 403 anti-oracle), or Dubai cashier (403)
     expect(fn () => $generateReport->execute($shop['managerKarachi'], [
         'period' => 'daily',
         'from_date' => '2026-12-15',
@@ -505,6 +519,14 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
         'period' => 'daily',
         'from_date' => '2026-12-15',
         'to_date' => '2026-12-15',
+        'shift_id' => $shiftDubai->id,
+    ]))->toThrow(AuthorizationException::class);
+
+    expect(fn () => $generateReport->execute($shop['managerKarachi'], [
+        'period' => 'daily',
+        'from_date' => '2026-12-15',
+        'to_date' => '2026-12-15',
+        'branch_id' => $shop['karachiBranch']->id,
         'shift_id' => $shiftDubai->id,
     ]))->toThrow(AuthorizationException::class);
 
@@ -541,6 +563,19 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
         ->and($cashierPayload['periods'][0])->not->toHaveKeys(['cogs_paisa', 'gross_profit_paisa'])
         ->and($cashierPayload['branches'][0])->not->toHaveKeys(['cogs_paisa', 'gross_profit_paisa'])
         ->and($cashierPayload['cashiers'][0])->not->toHaveKeys(['cogs_paisa', 'gross_profit_paisa']);
+
+    // Cashier can still report on their own closed shift after CloseShift (still without profit keys)
+    $closeShift->execute($shop['cashierKarachi1'], $shiftK1, ['counted_cash_paisa' => 8000]);
+    $closedShiftReport = $generateReport->execute($shop['cashierKarachi1'], [
+        'period' => 'daily',
+        'from_date' => '2026-12-15',
+        'to_date' => '2026-12-15',
+        'shift_id' => $shiftK1->id,
+    ]);
+    expect($closedShiftReport->includesProfit)->toBeFalse()
+        ->and($closedShiftReport->summary->saleCount)->toBe(1)
+        ->and($closedShiftReport->summary->netSalesPaisa)->toBe(3000)
+        ->and($closedShiftReport->toArray()['summary'])->not->toHaveKeys(['cogs_paisa', 'gross_profit_paisa']);
 
     // Cashier denied omitting shift_id, probing other cashier's shift, or filtering by other cashier (403)
     expect(fn () => $generateReport->execute($shop['cashierKarachi1'], [
@@ -587,17 +622,19 @@ it('AC4: enforces role, branch, shift, tenant isolation, and hides COGS/profit f
         'shift_id' => $shiftDubai->id,
     ]))->toThrow(ValidationException::class);
 
-    // Inactive user and suspended tenant return 403
-    $shop['owner']->forceFill(['is_active' => false])->save();
-    expect(fn () => $generateReport->execute($shop['owner'], [
-        'period' => 'daily',
-        'from_date' => '2026-12-15',
-        'to_date' => '2026-12-15',
-    ]))->toThrow(AuthorizationException::class);
+    // Stale-actor DB-only deactivation (in-memory model still active) and suspended tenant return 403
+    $staleOwner = $shop['owner']->fresh();
+    User::withoutTenantScope()->whereKey($staleOwner->id)->update(['is_active' => false]);
+    expect($staleOwner->is_active)->toBeTrue()
+        ->and(fn () => $generateReport->execute($staleOwner, [
+            'period' => 'daily',
+            'from_date' => '2026-12-15',
+            'to_date' => '2026-12-15',
+        ]))->toThrow(AuthorizationException::class);
 
-    $shop['owner']->forceFill(['is_active' => true])->save();
-    $shop['tenant']->forceFill(['status' => 'suspended'])->save();
-    expect(fn () => $generateReport->execute($shop['owner'], [
+    User::withoutTenantScope()->whereKey($staleOwner->id)->update(['is_active' => true]);
+    Tenant::query()->whereKey($shop['tenant']->id)->update(['status' => 'suspended']);
+    expect(fn () => $generateReport->execute($staleOwner, [
         'period' => 'daily',
         'from_date' => '2026-12-15',
         'to_date' => '2026-12-15',
@@ -622,10 +659,12 @@ it('AC1 & AC3: validates period, dates, ranges, spans, non-int IDs, empty result
         ->and($emptyReport->branches)->toBe([])
         ->and($emptyReport->cashiers)->toBe([]);
 
-    // Invalid inputs -> 422
+    // Invalid inputs -> 422 (including extreme year bounds 0001 and 9999)
     $invalidCases = [
         ['period' => 'yearly', 'from_date' => '2026-12-01', 'to_date' => '2026-12-01'],
         ['period' => 'daily', 'from_date' => '2026-02-30', 'to_date' => '2026-03-01'],
+        ['period' => 'daily', 'from_date' => '0001-01-01', 'to_date' => '0001-01-01'],
+        ['period' => 'daily', 'from_date' => '9999-12-31', 'to_date' => '9999-12-31'],
         ['period' => 'daily', 'from_date' => '2026-12-15', 'to_date' => '2026-12-14'],
         ['period' => 'daily', 'from_date' => '2026-01-01', 'to_date' => '2027-01-02'], // 367 days > 366
         ['period' => 'weekly', 'from_date' => '2021-01-01', 'to_date' => '2026-01-02'], // 1828 days > 1827
@@ -639,15 +678,98 @@ it('AC1 & AC3: validates period, dates, ranges, spans, non-int IDs, empty result
             ->toThrow(ValidationException::class);
     }
 
-    // 64-bit integer overflow across two huge sales surfaces clean 422 ValidationException
+    // Non-empty branch fixture for empty SQL path, exact .5 half-up tie, cross-year weekly offset, and overflow
     $branch = Branch::factory()->forTenant($tenant)->create(['timezone' => 'Asia/Karachi']);
+    $cashier = User::factory()->cashier($branch)->create();
     $shift = Shift::factory()->forBranch($branch)->forUser($owner)->create();
+    $emptyCashierShift = Shift::factory()->forBranch($branch)->forUser($cashier)->create();
     $category = Category::factory()->forTenant($tenant)->create();
-    $unit = Unit::factory()->forTenant($tenant)->create();
+    $unit = Unit::factory()->forTenant($tenant)->decimal()->create(['code' => 'kg', 'name' => 'Kilogram']);
     $product = Product::factory()->forCategory($category)->create();
     $variant = ProductVariant::factory()->forProduct($product)->forUnit($unit)->create();
-    $pack = VariantPack::factory()->forVariant($variant)->create();
+    $pack = VariantPack::factory()->forVariant($variant)->create(['base_quantity' => '1.000']);
 
+    // Empty-result SQL GROUPING SETS path (branches exist, 0 matching sales) for both owner and cashier
+    $quietOwnerReport = $generateReport->execute($owner, [
+        'period' => 'daily',
+        'from_date' => '2026-10-01',
+        'to_date' => '2026-10-03',
+    ]);
+    expect($quietOwnerReport->summary->saleCount)->toBe(0)
+        ->and($quietOwnerReport->summary->cogsPaisa)->toBe(0)
+        ->and($quietOwnerReport->summary->grossProfitPaisa)->toBe(0)
+        ->and($quietOwnerReport->periods)->toHaveCount(3)
+        ->and($quietOwnerReport->branches)->toBe([])
+        ->and($quietOwnerReport->cashiers)->toBe([]);
+
+    $quietCashierReport = $generateReport->execute($cashier, [
+        'period' => 'daily',
+        'from_date' => '2026-10-01',
+        'to_date' => '2026-10-03',
+        'shift_id' => $emptyCashierShift->id,
+    ]);
+    expect($quietCashierReport->includesProfit)->toBeFalse()
+        ->and($quietCashierReport->summary->saleCount)->toBe(0)
+        ->and($quietCashierReport->summary->cogsPaisa)->toBeNull()
+        ->and($quietCashierReport->periods)->toHaveCount(3)
+        ->and($quietCashierReport->toArray()['summary'])->not->toHaveKeys(['cogs_paisa', 'gross_profit_paisa']);
+
+    // Exact even-.5 paisa half-up tie (0.500 * 200.0500 * 100 = 10002.5 -> 10003, not banker's 10002)
+    // plus mid-week cross-year ISO weekly start (2026-01-01 Thu -> 2025-12-29 Mon) with empty gap week
+    Carbon::setTestNow(Carbon::parse('2026-01-01 10:00:00', 'Asia/Karachi'));
+    $tieSale = Sale::factory()->forShift($shift)->create([
+        'subtotal_paisa' => 15000,
+        'discount_paisa' => 0,
+        'total_paisa' => 15000,
+    ]);
+    SaleItem::factory()->forSale($tieSale)->forPack($pack)->create([
+        'base_quantity_per_pack' => '1.000',
+        'quantity' => '0.500',
+        'unit_price_paisa' => 30000,
+        'unit_cost' => '200.0500',
+        'line_total_paisa' => 15000,
+    ]);
+
+    Carbon::setTestNow(Carbon::parse('2026-01-15 10:00:00', 'Asia/Karachi'));
+    $jan15Sale = Sale::factory()->forShift($shift)->create([
+        'subtotal_paisa' => 10000,
+        'discount_paisa' => 0,
+        'total_paisa' => 10000,
+    ]);
+    SaleItem::factory()->forSale($jan15Sale)->forPack($pack)->create([
+        'base_quantity_per_pack' => '1.000',
+        'quantity' => '1.000',
+        'unit_price_paisa' => 10000,
+        'unit_cost' => '0.0250', // 2.5 paisa -> 3 half-up (not banker's 2)
+        'line_total_paisa' => 10000,
+    ]);
+
+    $crossYearWeekly = $generateReport->execute($owner, [
+        'period' => 'weekly',
+        'from_date' => '2026-01-01', // Thursday (isoDayOffset = 3 -> Monday 2025-12-29)
+        'to_date' => '2026-01-15',   // Thursday
+    ]);
+
+    expect(Cost::lineTotalPaisa('0.500', '200.0500'))->toBe(10003)
+        ->and(Cost::lineTotalPaisa('1.000', '0.0250'))->toBe(3)
+        ->and($crossYearWeekly->periods)->toHaveCount(3)
+        ->and($crossYearWeekly->periods[0]->periodStart)->toBe('2025-12-29')
+        ->and($crossYearWeekly->periods[0]->periodEnd)->toBe('2026-01-04')
+        ->and($crossYearWeekly->periods[0]->totals->saleCount)->toBe(1)
+        ->and($crossYearWeekly->periods[0]->totals->cogsPaisa)->toBe(10003)
+        ->and($crossYearWeekly->periods[0]->totals->grossProfitPaisa)->toBe(4997)
+        ->and($crossYearWeekly->periods[1]->periodStart)->toBe('2026-01-05')
+        ->and($crossYearWeekly->periods[1]->periodEnd)->toBe('2026-01-11')
+        ->and($crossYearWeekly->periods[1]->totals->saleCount)->toBe(0)
+        ->and($crossYearWeekly->periods[1]->totals->cogsPaisa)->toBe(0)
+        ->and($crossYearWeekly->periods[2]->periodStart)->toBe('2026-01-12')
+        ->and($crossYearWeekly->periods[2]->periodEnd)->toBe('2026-01-18')
+        ->and($crossYearWeekly->periods[2]->totals->saleCount)->toBe(1)
+        ->and($crossYearWeekly->periods[2]->totals->cogsPaisa)->toBe(3)
+        ->and($crossYearWeekly->periods[2]->totals->grossProfitPaisa)->toBe(9997);
+    assertReportReconciles($crossYearWeekly);
+
+    // 64-bit integer overflow across two huge sales surfaces clean 422 ValidationException
     Carbon::setTestNow(Carbon::parse('2026-12-15 12:00:00', 'Asia/Karachi'));
 
     for ($i = 1; $i <= 2; $i++) {
