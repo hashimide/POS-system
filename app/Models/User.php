@@ -119,6 +119,16 @@ class User extends Authenticatable
         return $this->hasMany(CashMovement::class);
     }
 
+    /**
+     * Get the sales completed by this user.
+     *
+     * @return HasMany<Sale, $this>
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
     public function isActive(): bool
     {
         return (bool) $this->is_active;

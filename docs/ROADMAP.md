@@ -208,7 +208,7 @@ Every table has `id` and timestamps (`created_at`, `updated_at`). Business table
 
 | Table | Main columns |
 |---|---|
-| `tenants` | `name`, `status` |
+| `tenants` | `name`, `status`, `cashier_max_discount_bps` |
 | `branches` | `tenant_id`, `name`, `address`, `timezone`, receipt header/footer |
 | `users` | `tenant_id`, `branch_id` (nullable for owner), `name`, `email`, `password`, `role`, `is_active` |
 | `categories` | `tenant_id`, `name`, `parent_id` |
@@ -223,8 +223,8 @@ Every table has `id` and timestamps (`created_at`, `updated_at`). Business table
 | `stock_movements` | `tenant_id`, `branch_id`, `variant_id`, `type`, `quantity` `numeric(12,3)`, `reference_type`, `reference_id`, `user_id`, `note` |
 | `shifts` | `tenant_id`, `branch_id`, `user_id`, `closed_by`, `opened_at`, `closed_at`, `opening_cash_paisa`, `expected_cash_paisa`, `counted_cash_paisa`, `note` |
 | `cash_movements` | `tenant_id`, `shift_id`, `direction`, `amount_paisa`, `reason`, `user_id` |
-| `sales` | `tenant_id`, `branch_id`, `shift_id`, `user_id`, `receipt_no`, `subtotal_paisa`, `discount_paisa`, `tax_paisa`, `rounding_paisa`, `total_paisa`, `idempotency_key` |
-| `sale_items` | `sale_id`, `variant_id`, `variant_pack_id`, `product_name`, `variant_name`, `pack_name`, `base_quantity_per_pack` `numeric(12,3)`, `quantity` `numeric(12,3)`, `unit_price_paisa`, `unit_cost` `numeric(14,4)`, `discount_paisa`, `tax_paisa`, `line_total_paisa` |
+| `sales` | `tenant_id`, `branch_id`, `shift_id`, `user_id`, `receipt_no`, `subtotal_paisa`, `discount_paisa`, `tax_paisa`, `rounding_paisa`, `total_paisa`, `idempotency_key`, `request_fingerprint` |
+| `sale_items` | `tenant_id`, `sale_id`, `variant_id`, `variant_pack_id`, `product_name`, `variant_name`, `pack_name`, `base_quantity_per_pack` `numeric(12,3)`, `quantity` `numeric(12,3)`, `unit_price_paisa`, `unit_cost` `numeric(14,4)`, `discount_paisa`, `tax_paisa`, `line_total_paisa` |
 | `payments` | `tenant_id`, `sale_id`, `method`, `amount_paisa`, `tendered_paisa`, `change_paisa` |
 | `document_counters` | `tenant_id`, `branch_id`, `type`, `last_number` |
 
@@ -318,8 +318,8 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 *Goal: Open shifts, record drawer movements, complete cash sales atomically with idempotency.*
 - [x] `shifts`, `cash_movements` (`phase-4a-shifts`)
 - [x] `OpenShift`, `RecordCashMovement`, `CloseShift` (expected cash reconciliation with `CalculateShiftCashSales` seam, max one open shift per cashier)
-- [ ] `sales`, `sale_items`, `payments` (`phase-4b-checkout`)
-- [ ] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`, and wiring cash sales into `CloseShift`)
+- [x] `sales`, `sale_items`, `payments` (`phase-4b-checkout`)
+- [x] `CompleteSale` action (server-side pricing/totals, line discount limits, deterministic `lockForUpdate`, multi-pack same-variant stock check, zero-stock block, snapshots, gap-free `receipt_no`, `idempotency_key`, and wiring cash sales into `CloseShift`)
 - **Done when:** Pest tests prove money math, multi-pack stock deduction, zero-stock blocking, concurrency locking, idempotency, and shift reconciliation.
 
 ### Phase 5 — Reports (`phase-5-reports`)
@@ -391,3 +391,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-15 | Added `is_active` to `vendors` (soft deactivation without hard deletes) and introduced `App\Support\Money` in Phase 2 alongside `variant_packs.price_paisa` | Hashim |
 | 2026-12-15 | Added `tenant_id` to `goods_receipt_items` (composite FKs and fail-closed `BelongsToTenant`), adopted per-pack 4-decimal GRN `unit_cost`, and enforced posted-GRN and `stock_movements` immutability with PostgreSQL triggers | Hashim |
 | 2026-12-16 | Split Phase 4 into `phase-4a-shifts` and `phase-4b-checkout`; added `closed_by` to `shifts` (supporting supervisor drawer movements and close attribution), enforced one-open-shift-per-user via partial unique index, and enforced shift and `cash_movements` immutability with PostgreSQL triggers | Hashim |
+| 2026-12-16 | Added `cashier_max_discount_bps` (`0..10000`, default `500`) on `tenants`, `tenant_id` on `sale_items`, `request_fingerprint` (`char(64)`) on `sales` for strict idempotency payload verification, per-base-unit `sale_items.unit_cost` snapshots, and PostgreSQL immutability/`FOR SHARE` open-shift triggers on `sales`, `sale_items`, and `payments` | Hashim |
