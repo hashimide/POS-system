@@ -99,4 +99,14 @@ class ProductVariant extends Model
     {
         return $this->hasMany(GoodsReceiptItem::class, 'variant_id');
     }
+
+    /**
+     * Get the sale line items for this variant.
+     *
+     * @return HasMany<SaleItem, $this>
+     */
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleItem::class, 'variant_id');
+    }
 }

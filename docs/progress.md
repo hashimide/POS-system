@@ -70,3 +70,5 @@ date | stage | slug | note
 2026-12-16 | built | phase-4b-checkout | task 1: Add PostgreSQL migrations for cashier_max_discount_bps, sales, sale_items, payments, and stock_movements sale CHECK and sync ROADMAP
 
 2026-12-16 | built | phase-4b-checkout | task 2: Add PaymentMethod enum, Money::multiplyQuantityByPaisa & exceedsDiscountBps, and optional cashier_max_discount_bps on UpdateShopSettings
+
+2026-12-16 | built | phase-4b-checkout | task 3: Add Sale, SaleItem, and Payment models, immutability hooks, inverse relations, and factories
