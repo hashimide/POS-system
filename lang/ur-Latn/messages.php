@@ -69,4 +69,11 @@ return [
     'tendered_insufficient' => 'Di gayi naqd raqam kam az kam sale total ke barabar honi chahiye.',
     'idempotency_key_required' => 'Checkout ke liye idempotency key zaroori hai.',
     'idempotency_key_conflict' => 'Yeh idempotency key pehle kisi mukhtalif checkout request ke liye istemal ho chuki hai.',
+    'report_period_invalid' => 'Report ka doraniya daily, weekly, ya monthly hona chahiye.',
+    'report_date_invalid' => 'Tareekh YYYY-MM-DD format mein aik sahih calendar tareekh honi chahiye.',
+    'report_date_range_invalid' => 'Aakhri tareekh shuru ki tareekh ke barabar ya us ke baad honi chahiye.',
+    'report_date_range_too_large' => 'Muntakhib shuda tareekhon ka doraniya is report period ki zyada se zyada had se tajawuz karta hai.',
+    'invalid_cashier_for_tenant' => 'Muntakhib shuda staff member is shop ka nahi hai.',
+    'invalid_shift_for_branch' => 'Muntakhib shuda shift muntakhib shuda branch ki nahi hai.',
+    'report_total_overflow' => 'Report ka majmooi hisab qabil-e-qabool had se zyada hai.',
 ];
