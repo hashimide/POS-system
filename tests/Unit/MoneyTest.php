@@ -137,3 +137,46 @@ it('AC2: performs exact arbitrary-precision and checked int64 paisa addition and
     expect(fn (): string => Money::addExact('10.50', '1'))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('AC2: multiplies exact quantities by integer paisa prices using half-up rounding without float drift', function (string $quantity, int $unitPricePaisa, int $expected) {
+    expect(Money::multiplyQuantityByPaisa($quantity, $unitPricePaisa))->toBe($expected);
+})->with([
+    'zero quantity' => ['0', 1_500, 0],
+    'zero price' => ['3.500', 0, 0],
+    'whole quantity' => ['2', 17_000, 34_000],
+    'exact half rounds up' => ['0.500', 15, 8],
+    'exact even half' => ['0.500', 14, 7],
+    'fractional below half rounds down' => ['0.333', 100, 33],
+    'fractional at half rounds up' => ['0.335', 100, 34],
+    'quarter quantity below half' => ['1.250', 333, 416],
+    'quarter quantity above half' => ['1.250', 335, 419],
+    'thousandth exact half' => ['0.001', 500, 1],
+    'thousandth just below half' => ['0.001', 499, 0],
+    'large exact product' => ['100.000', 1_000_000, 100_000_000],
+]);
+
+it('AC2: rejects negative prices, invalid quantities, and int64 overflows in multiplyQuantityByPaisa and checks exact discount bps', function () {
+    expect(fn (): int => Money::multiplyQuantityByPaisa('1.000', -1))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(fn (): int => Money::multiplyQuantityByPaisa('1.0005', 100))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect(fn (): int => Money::multiplyQuantityByPaisa('2.000', PHP_INT_MAX))
+        ->toThrow(InvalidArgumentException::class);
+
+    // Exact basis-point boundary checks (500 bps = 5.00%)
+    expect(Money::exceedsDiscountBps(500, 10_000, 500))->toBeFalse()
+        ->and(Money::exceedsDiscountBps(501, 10_000, 500))->toBeTrue()
+        ->and(Money::exceedsDiscountBps(0, 10_000, 0))->toBeFalse()
+        ->and(Money::exceedsDiscountBps(1, 10_000, 0))->toBeTrue()
+        ->and(Money::exceedsDiscountBps(10_000, 10_000, 10_000))->toBeFalse()
+        // Floor check: 5% of 999 paisa = 49.95 -> max 49 paisa allowed, 50 exceeds cap
+        ->and(Money::exceedsDiscountBps(49, 999, 500))->toBeFalse()
+        ->and(Money::exceedsDiscountBps(50, 999, 500))->toBeTrue()
+        // Huge values near PHP_INT_MAX never overflow intermediate multiplication
+        ->and(Money::exceedsDiscountBps(PHP_INT_MAX, PHP_INT_MAX, 10_000))->toBeFalse();
+
+    expect(fn (): bool => Money::exceedsDiscountBps(0, 100, 10_001))
+        ->toThrow(InvalidArgumentException::class);
+});

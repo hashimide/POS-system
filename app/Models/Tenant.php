@@ -31,6 +31,7 @@ class Tenant extends Model
     {
         return [
             'status' => TenantStatus::class,
+            'cashier_max_discount_bps' => 'integer',
         ];
     }
 
