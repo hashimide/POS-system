@@ -4,7 +4,10 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ShopSettingsController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Catalog\CategoryController;
+use App\Http\Controllers\Catalog\ProductController;
+use App\Http\Controllers\Catalog\ProductVariantController;
 use App\Http\Controllers\Catalog\UnitController;
+use App\Http\Controllers\Catalog\VariantPackController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -24,6 +27,19 @@ Route::middleware(['auth'])->group(function () {
         Route::get('units', [UnitController::class, 'index'])->name('units.index');
         Route::post('units', [UnitController::class, 'store'])->name('units.store');
         Route::patch('units/{unit}', [UnitController::class, 'update'])->name('units.update');
+
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
+        Route::patch('products/{product}', [ProductController::class, 'update'])->name('products.update');
+
+        Route::scopeBindings()->group(function () {
+            Route::post('products/{product}/variants', [ProductVariantController::class, 'store'])->name('products.variants.store');
+            Route::patch('products/{product}/variants/{variant}', [ProductVariantController::class, 'update'])->name('products.variants.update');
+
+            Route::post('products/{product}/variants/{variant}/packs', [VariantPackController::class, 'store'])->name('products.variants.packs.store');
+            Route::patch('products/{product}/variants/{variant}/packs/{pack}', [VariantPackController::class, 'update'])->name('products.variants.packs.update');
+        });
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {
