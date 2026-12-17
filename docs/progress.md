@@ -111,3 +111,5 @@ date | stage | slug | note
 2026-12-17 | built | phase-6b-catalog-vendors | task 4: Build Products index, Product detail (Variants + Pack Sizes) workspace, and PaginationBar
 
 2026-12-17 | built | phase-6b-catalog-vendors | task 5: Add Vendors controller, Form Requests, routes, and Inertia screen
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 6: Add PostgreSQL HTTP feature tests for Categories, Units, Products/Variants/Packs, and Vendors (96 passed, Pint, tsc, Vite build)
