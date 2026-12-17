@@ -1,40 +1,70 @@
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import { useTranslations } from '@/hooks/use-translations';
+import { type NavGroup, type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { Building2, LayoutGrid, SlidersHorizontal, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        url: '/dashboard',
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        url: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        url: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
+    const { capabilities } = usePage<SharedData>().props;
+    const { t } = useTranslations();
+
+    const posItems: NavItem[] = [
+        {
+            title: t('dashboard', 'Dashboard'),
+            url: '/dashboard',
+            icon: LayoutGrid,
+        },
+    ];
+
+    const adminItems: NavItem[] = [];
+
+    if (capabilities?.canManageShopSettings) {
+        adminItems.push({
+            title: t('nav_shop_settings', 'Shop Settings'),
+            url: '/admin/shop-settings',
+            icon: SlidersHorizontal,
+        });
+    }
+
+    if (capabilities?.canManageBranches) {
+        adminItems.push({
+            title: t('nav_branches', 'Branches'),
+            url: '/admin/branches',
+            icon: Building2,
+        });
+    }
+
+    if (capabilities?.canManageStaff) {
+        adminItems.push({
+            title: t('nav_staff', 'Staff'),
+            url: '/admin/staff',
+            icon: Users,
+        });
+    }
+
+    const groups: NavGroup[] = [
+        {
+            title: t('nav_pos', 'POS'),
+            items: posItems,
+        },
+    ];
+
+    if (adminItems.length > 0) {
+        groups.push({
+            title: t('nav_admin', 'Administration'),
+            items: adminItems,
+        });
+    }
+
     return (
         <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+            <SidebarHeader className="border-sidebar-border/60 border-b py-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton size="lg" asChild className="h-10">
                             <Link href="/dashboard" prefetch>
                                 <AppLogo />
                             </Link>
@@ -43,12 +73,11 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
-                <NavMain items={mainNavItems} />
+            <SidebarContent className="py-1">
+                <NavMain groups={groups} />
             </SidebarContent>
 
-            <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
+            <SidebarFooter className="border-sidebar-border/60 border-t py-2">
                 <NavUser />
             </SidebarFooter>
         </Sidebar>
