@@ -21,7 +21,7 @@ class StoreProductVariantRequest extends FormRequest
             $updates['name'] = trim($this->input('name'));
         }
 
-        if ($this->input('reorder_level') === '') {
+        if ($this->exists('reorder_level') && ($this->input('reorder_level') === null || $this->input('reorder_level') === '')) {
             $updates['reorder_level'] = '0';
         }
 
