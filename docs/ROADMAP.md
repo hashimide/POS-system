@@ -331,7 +331,7 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 ### Phase 6 — MVP Screens (`phase-6a..6e`)
 *Goal: Usable PC-first React + Inertia UI for all Phase 1–5 backend flows.*
 - [x] `phase-6a-shell-admin`: Design system (`docs/ui-system.md`), Warm Zinc + Emerald compact `shadcn` shell, safe Inertia shared props, role-scoped Dashboard, Login/Welcome polish, Shop Settings, Branches, and Staff screens
-- [ ] `phase-6b-catalog-vendors`: Categories, units, products/variants/pack sizes, and vendors screens
+- [x] `phase-6b-catalog-vendors`: Categories, units, products/variants/pack sizes, and vendors screens
 - [ ] `phase-6c-stock-grn`: Draft/post GRN, branch stock, manual adjustments, and stock movement ledger screens
 - [ ] `phase-6d-shifts-checkout`: Shift open/close/cash movements, fast keyboard-wedge barcode checkout, 80 mm printable receipt + reprint
 - [ ] `phase-6e-reports-backup`: Daily/weekly/monthly sales & profit reports UI + local PostgreSQL `pg_dump`/restore drill
@@ -397,3 +397,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-16 | Added `cashier_max_discount_bps` (`0..10000`, default `500`) on `tenants`, `tenant_id` on `sale_items`, `request_fingerprint` (`char(64)`) on `sales` for strict idempotency payload verification, per-base-unit `sale_items.unit_cost` snapshots, and PostgreSQL immutability/`FOR SHARE` open-shift triggers on `sales`, `sale_items`, and `payments` | Hashim |
 | 2026-12-16 | Implemented Phase 5 reporting via a single atomic PostgreSQL `GROUPING SETS` query with double-`AT TIME ZONE` branch-local bucketing, per-line half-up paisa COGS, gross profit `(subtotal - discount) - cogs`, dense zero-filled period series (years `1900..9998`), and full SQL/DTO omission of cost/profit fields for cashiers | Hashim |
 | 2026-12-17 | Split Phase 6 into vertical slices `phase-6a-shell-admin` through `phase-6e-reports-backup`; locked compact `shadcn` Warm Zinc + Emerald design tokens in `docs/ui-system.md` (220px/52px inset sidebar, 48px header, 440px CRUD Sheet drawers), refactored `HandleInertiaRequests` to explicit allowlist projections, and shipped `phase-6a-shell-admin` (Dashboard, Shop Settings, Branches, Staff) | Hashim |
+| 2026-12-17 | Shipped `phase-6b-catalog-vendors` (`Inventory` nav group, Categories hierarchy, Units, paginated Products index with barcode/Urdu search, Product detail Variants & Pack Sizes workspace with float-free `price_pkr` -> `price_paisa` & `scopeBindings()`, and Vendors directory with `cashier` 403) | Hashim |

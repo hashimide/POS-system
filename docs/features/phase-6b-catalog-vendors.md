@@ -3,7 +3,7 @@
 - **Slug:** phase-6b-catalog-vendors
 - **Tier:** Risky (auto-approved by user)
 - **Tier reason:** Pack pricing (`price_paisa` PKR decimal conversion without floats), pack `base_quantity` & decimal-unit integrity, per-tenant unique codes/barcodes, role-based access (`shop_owner`/`manager` mutations, `cashier` catalog read-only & vendors 403), and strict tenant isolation.
-- **Status:** building
+- **Status:** shipped
 - **Created:** 2026-12-17
 - **Decisions log:**
   - 2026-12-17: User requested automatic plan approval and immediate build for `phase-6b-catalog-vendors` on `feature/phase-6b-catalog-vendors`.
@@ -126,3 +126,16 @@
 - [x] **Task 4 — Products Index & Product Detail (Variants + Pack Sizes) Inertia screens:** Build `resources/js/pages/catalog/products/index.tsx` (search incl. barcode, category/status filters, pagination, Product Create/Edit `440px` `Sheet`) and `resources/js/pages/catalog/products/show.tsx` (compact product header + Variant cards + Pack Sizes table + Product/Variant/Pack `440px` `Sheet` drawers with all 4 UI states). *(Maps to: AC4, AC5, AC6, AC8)*
 - [x] **Task 5 — Vendors backend + Inertia screen:** Add `Vendors\VendorController`, `StoreVendorRequest`, `UpdateVendorRequest`, and routes in `routes/web.php` (with `23505` -> 422 translation and `VendorPolicy` enforcement); build `resources/js/pages/vendors/index.tsx` (search, status filter, pagination, `440px` Create/Edit `Sheet` drawer, 4 UI states). *(Maps to: AC1, AC7, AC8)*
 - [x] **Task 6 — Comprehensive PostgreSQL HTTP feature tests & full verification gate:** Add Pest HTTP feature tests covering Categories, Units, Products/Variants/Packs (including 3-pack Pencil workflow, float-free `price_pkr` conversion, whole/decimal enforcement, barcode search, nested parent mismatch 404, no cost/stock leakage), Vendors, RBAC (`shop_owner`/`manager`/`cashier`), cross-tenant 404/422 isolation, ILIKE wildcard escaping, duplicate `23505` -> 422, and 3-locale parity; run full Pest suite, Pint, `npx tsc --noEmit`, and `npm run build`. *(Maps to: AC1–AC8)*
+
+## Audit Verdict
+
+- **Verdict:** PASS / MERGE READY (Round 2 Auditor fresh-context verification after commit `04387b5`; automated browser smoke check skipped per user preference).
+- **Resolved Must-Fix (Round 1 -> `04387b5`):**
+  1. `[P1]` Fixed `UpdateProductVariantRequest` and `StoreProductVariantRequest` `prepareForValidation()` to normalize explicit empty/null `reorder_level` inputs (after `ConvertEmptyStringsToNull`) to `'0'` so clearing a variant's reorder level persists `'0.000'` instead of silently retaining the old value.
+  2. `[Test]` Expanded `ProductsVariantsPacksHttpTest` with variant `PATCH` (including `reorder_level: ''` -> `'0.000'`), pack `PATCH` happy path + decimal `price_pkr` + float/negative/duplicate-barcode 422, `POST` pack `scopeBindings` mismatch 404, cross-tenant `unit_id` 422, fractional string `reorder_level: '0.5'` 422, and whole-unit switch rejection when fractional packs exist.
+  3. `[Test]` Added inactive-user and suspended-tenant logout + `/login` redirect tests across `/catalog/categories`, `/catalog/products`, and `/vendors` in `CategoriesAndUnitsHttpTest`.
+- **Optional P2 / Nits (deferred):**
+  - `tests/Feature/Catalog/CategoriesAndUnitsHttpTest.php`: add `'catalog.units.index'` to inactive/suspended logout loop plus happy-path `PATCH` tests for categories/units and unit `%` search.
+  - Mocked-action `23505` unit test per unique constraint family (all 8 PostgreSQL constraint names verified character-for-character against migrations).
+  - `resources/js/pages/catalog/products/index.tsx`: add explicit `placeholder` prop on Category `<SelectValue />` for empty-category shops.
+- **Final Full Gate:** Pint PASS, `npx tsc --noEmit` PASS, `npm run build` PASS (2,020 modules), full Pest suite **409 passed (4,117 assertions)** against PostgreSQL 16 `pos_testing`.
