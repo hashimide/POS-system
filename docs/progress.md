@@ -107,3 +107,5 @@ date | stage | slug | note
 2026-12-17 | built | phase-6b-catalog-vendors | task 2: Add Categories and Units controllers, Form Requests, CategoryTree helper, and Inertia screens
 
 2026-12-17 | built | phase-6b-catalog-vendors | task 3: Add Products, Variants, and VariantPacks controllers, Form Requests, and scoped routes
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 4: Build Products index, Product detail (Variants + Pack Sizes) workspace, and PaginationBar
