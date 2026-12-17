@@ -203,4 +203,18 @@
     body {
         @apply bg-background text-foreground antialiased;
     }
+
+    a[href],
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='menuitem']:not([data-disabled]),
+    [role='option']:not([data-disabled]),
+    summary {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
 }
