@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TenantStatus;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
@@ -198,4 +199,26 @@ it('AC1 & AC3: manages units with mode filter, decimal integrity guard, tenant i
     $this->actingAs($cashier)
         ->patch(route('catalog.units.update', $pcs), ['code' => 'pcs', 'name' => 'Changed'])
         ->assertForbidden();
+});
+
+it('AC1: logs out inactive users and suspended tenants attempting to open catalog or vendor routes', function () {
+    $suspendedTenant = Tenant::factory()->create(['status' => TenantStatus::Suspended]);
+    $suspendedBranch = Branch::factory()->for($suspendedTenant)->create();
+    $suspendedManager = User::factory()->for($suspendedTenant)->for($suspendedBranch)->manager()->create();
+
+    $activeTenant = Tenant::factory()->create(['status' => TenantStatus::Active]);
+    $activeBranch = Branch::factory()->for($activeTenant)->create();
+    $inactiveManager = User::factory()->for($activeTenant)->for($activeBranch)->manager()->inactive()->create();
+
+    foreach (['catalog.categories.index', 'catalog.products.index', 'vendors.index'] as $routeName) {
+        $this->actingAs($suspendedManager)
+            ->get(route($routeName))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        $this->actingAs($inactiveManager)
+            ->get(route($routeName))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
 });

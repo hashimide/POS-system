@@ -120,6 +120,41 @@ it('AC4, AC5 & AC6: executes full 3-pack pencil HTTP workflow with exact PKR con
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->has('products.data', 0));
 
+    // Update variant including clearing reorder_level to empty string -> resets to 0.000
+    $this->actingAs($manager)
+        ->patch(route('catalog.products.variants.update', [$pencil, $variant]), [
+            'unit_id' => $pcs->id,
+            'name' => 'HB Standard',
+            'reorder_level' => '',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('catalog.products.show', $pencil))
+        ->assertSessionHas('success', __('messages.variant_updated'));
+
+    expect($variant->refresh()->name)->toBe('HB Standard')
+        ->and((string) $variant->reorder_level)->toBe('0.000');
+
+    // Update pack happy path with decimal PKR price and status toggle
+    $boxPack = VariantPack::withoutTenantScope()
+        ->where('variant_id', $variant->id)
+        ->where('name', 'Box')
+        ->firstOrFail();
+
+    $this->actingAs($manager)
+        ->patch(route('catalog.products.variants.packs.update', [$pencil, $variant, $boxPack]), [
+            'name' => 'Box (24)',
+            'base_quantity' => '24',
+            'price_pkr' => '325.75',
+            'barcode' => 'PENCIL-BOX-24',
+            'is_active' => false,
+        ])
+        ->assertRedirect(route('catalog.products.show', $pencil))
+        ->assertSessionHas('success', __('messages.pack_updated'));
+
+    expect($boxPack->refresh()->name)->toBe('Box (24)')
+        ->and($boxPack->price_paisa)->toBe(32_575)
+        ->and($boxPack->is_active)->toBeFalse();
+
     // Update product from show page honors allowlisted redirect_to=show
     $this->actingAs($manager)
         ->patch(route('catalog.products.update', $pencil), [
@@ -199,6 +234,16 @@ it('AC5 & AC6: enforces float/negative price rejection, whole-unit quantity rule
         ->assertUnprocessable()
         ->assertJsonValidationErrors('base_quantity');
 
+    // Fractional string reorder_level and JSON float rejected on whole-only unit
+    $this->actingAs($owner)
+        ->postJson(route('catalog.products.variants.store', $prod1), [
+            'unit_id' => $pcs->id,
+            'name' => 'Fractional String Reorder',
+            'reorder_level' => '0.5',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('reorder_level');
+
     $this->actingAs($owner)
         ->postJson(route('catalog.products.variants.store', $prod1), [
             'unit_id' => $pcs->id,
@@ -207,6 +252,49 @@ it('AC5 & AC6: enforces float/negative price rejection, whole-unit quantity rule
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('reorder_level');
+
+    // Switching a variant with fractional packs from decimal unit to whole-only unit -> 422
+    $kg = Unit::factory()->forTenant($tenantA)->decimal()->create(['code' => 'kg', 'name' => 'Kilogram']);
+    $looseVariant = ProductVariant::factory()->forTenant($tenantA)->forProduct($prod1)->forUnit($kg)->create([
+        'name' => 'Loose',
+        'reorder_level' => '1.000',
+    ]);
+    VariantPack::factory()->forTenant($tenantA)->forVariant($looseVariant)->create([
+        'name' => 'Half Kg',
+        'base_quantity' => '0.500',
+        'price_paisa' => 18_000,
+    ]);
+
+    $this->actingAs($owner)
+        ->patchJson(route('catalog.products.variants.update', [$prod1, $looseVariant]), [
+            'unit_id' => $pcs->id,
+            'name' => 'Loose',
+            'reorder_level' => '1',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('unit_id');
+
+    // Pack update rejects float/negative price_pkr and duplicate barcode -> 422
+    foreach ([20.5, '-1.00'] as $badUpdatePrice) {
+        $this->actingAs($owner)
+            ->patchJson(route('catalog.products.variants.packs.update', [$prod1, $var1, $pack1]), [
+                'name' => 'Single',
+                'base_quantity' => '1',
+                'price_pkr' => $badUpdatePrice,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('price_pkr');
+    }
+
+    $this->actingAs($owner)
+        ->patchJson(route('catalog.products.variants.packs.update', [$prod2, $var2, $pack2]), [
+            'name' => 'Single',
+            'base_quantity' => '1',
+            'price_pkr' => '20.00',
+            'barcode' => 'DUP-BARCODE-1',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('barcode');
 
     // Duplicate pack name & duplicate barcode -> 422
     $this->actingAs($owner)
@@ -228,7 +316,15 @@ it('AC5 & AC6: enforces float/negative price rejection, whole-unit quantity rule
         ->assertUnprocessable()
         ->assertJsonValidationErrors('barcode');
 
-    // Mismatched nested route bindings -> 404 (scopeBindings)
+    // Mismatched nested route bindings -> 404 (scopeBindings on both POST and PATCH)
+    $this->actingAs($owner)
+        ->post(route('catalog.products.variants.packs.store', [$prod1, $var2]), [
+            'name' => 'Mismatch Create Pack',
+            'base_quantity' => '1',
+            'price_pkr' => '10.00',
+        ])
+        ->assertNotFound();
+
     $this->actingAs($owner)
         ->patch(route('catalog.products.variants.update', [$prod1, $var2]), [
             'unit_id' => $pcs->id,
@@ -244,14 +340,23 @@ it('AC5 & AC6: enforces float/negative price rejection, whole-unit quantity rule
         ])
         ->assertNotFound();
 
-    // Cross-tenant product -> 404
+    // Cross-tenant product -> 404; cross-tenant unit_id -> 422
     $tenantB = Tenant::factory()->create();
     $catB = Category::factory()->forTenant($tenantB)->create();
+    $unitB = Unit::factory()->forTenant($tenantB)->create(['code' => 'pcs']);
     $prodB = Product::factory()->forTenant($tenantB)->forCategory($catB)->create();
 
     $this->actingAs($owner)
         ->get(route('catalog.products.show', $prodB->id))
         ->assertNotFound();
+
+    $this->actingAs($owner)
+        ->postJson(route('catalog.products.variants.store', $prod1), [
+            'unit_id' => $unitB->id,
+            'name' => 'Cross Unit',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('unit_id');
 
     // Cross-tenant category_id -> 422
     $this->actingAs($owner)
