@@ -93,3 +93,5 @@ date | stage | slug | note
 2026-12-17 | built | phase-6a-shell-admin | task 3: Build compact shadcn App Shell, primitives, DashboardController, Dashboard, Login, and Welcome
 
 2026-12-17 | built | phase-6a-shell-admin | task 4: Add Shop Settings and Branches controllers, Form Requests, Inertia screens, and HTTP tests
+
+2026-12-17 | built | phase-6a-shell-admin | task 5: Add Staff Management controller, Form Requests, Inertia screen, and HTTP tests
