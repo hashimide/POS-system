@@ -113,3 +113,5 @@ date | stage | slug | note
 2026-12-17 | built | phase-6b-catalog-vendors | task 5: Add Vendors controller, Form Requests, routes, and Inertia screen
 
 2026-12-17 | built | phase-6b-catalog-vendors | task 6: Add PostgreSQL HTTP feature tests for Categories, Units, Products/Variants/Packs, and Vendors (96 passed, Pint, tsc, Vite build)
+
+2026-12-17 | shipped | phase-6b-catalog-vendors | Auditor PASS, full gate green (409 passed, 4117 assertions)
