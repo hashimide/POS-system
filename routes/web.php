@@ -9,6 +9,7 @@ use App\Http\Controllers\Catalog\ProductVariantController;
 use App\Http\Controllers\Catalog\UnitController;
 use App\Http\Controllers\Catalog\VariantPackController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Vendors\VendorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -41,6 +42,10 @@ Route::middleware(['auth'])->group(function () {
             Route::patch('products/{product}/variants/{variant}/packs/{pack}', [VariantPackController::class, 'update'])->name('products.variants.packs.update');
         });
     });
+
+    Route::get('vendors', [VendorController::class, 'index'])->name('vendors.index');
+    Route::post('vendors', [VendorController::class, 'store'])->name('vendors.store');
+    Route::patch('vendors/{vendor}', [VendorController::class, 'update'])->name('vendors.update');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('shop-settings', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');
