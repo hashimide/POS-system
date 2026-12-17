@@ -4,7 +4,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useTranslations } from '@/hooks/use-translations';
 import { type NavGroup, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, LayoutGrid, SlidersHorizontal, Users } from 'lucide-react';
+import { Building2, FolderTree, LayoutGrid, Package, Ruler, SlidersHorizontal, Truck, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -18,6 +18,36 @@ export function AppSidebar() {
             icon: LayoutGrid,
         },
     ];
+
+    const inventoryItems: NavItem[] = [];
+
+    if (capabilities?.canManageCatalog) {
+        inventoryItems.push(
+            {
+                title: t('nav_categories', 'Categories'),
+                url: '/catalog/categories',
+                icon: FolderTree,
+            },
+            {
+                title: t('nav_units', 'Units'),
+                url: '/catalog/units',
+                icon: Ruler,
+            },
+            {
+                title: t('nav_products', 'Products'),
+                url: '/catalog/products',
+                icon: Package,
+            },
+        );
+    }
+
+    if (capabilities?.canManageVendors) {
+        inventoryItems.push({
+            title: t('nav_vendors', 'Vendors'),
+            url: '/vendors',
+            icon: Truck,
+        });
+    }
 
     const adminItems: NavItem[] = [];
 
@@ -51,6 +81,13 @@ export function AppSidebar() {
             items: posItems,
         },
     ];
+
+    if (inventoryItems.length > 0) {
+        groups.push({
+            title: t('nav_inventory', 'Inventory'),
+            items: inventoryItems,
+        });
+    }
 
     if (adminItems.length > 0) {
         groups.push({

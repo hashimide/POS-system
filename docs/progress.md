@@ -101,3 +101,5 @@ date | stage | slug | note
 2026-12-17 | shipped | phase-6a-shell-admin | Auditor PASS, full gate green (393 passed, 3714 assertions)
 
 2026-12-17 | planned | phase-6b-catalog-vendors | Risky (auto-approved by user)
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 1: Add Quantity::formatDisplay, 3-locale Phase 6B keys, TS types, and Inventory sidebar group
