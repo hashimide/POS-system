@@ -3,7 +3,7 @@
 - **Slug:** phase-6a-shell-admin
 - **Tier:** Risky (chosen by user)
 - **Tier reason:** Staff authentication/deactivation, role-based access control, tenant isolation, `cashier_max_discount_bps` exact conversion, and safe Inertia serialization.
-- **Status:** building
+- **Status:** shipped
 - **Created:** 2026-12-17
 - **Decisions log:**
   - 2026-12-17: User confirmed tier `Risky` and locked compact `shadcn` UI direction (collapsible inset sidebar 220px/52px + 48px header, Warm Zinc + Emerald light/dark palette, 440px slide-over Sheet drawer for admin Create/Edit).
@@ -111,3 +111,19 @@
 - [x] **Task 4 — Shop Settings & Branches backend + React/Inertia screens:** Add `Admin\ShopSettingsController`, `UpdateShopSettingsRequest`, `Admin\BranchController`, `StoreBranchRequest`, `UpdateBranchRequest`, and routes in `routes/web.php`; build `pages/admin/shop-settings.tsx` and `pages/admin/branches/index.tsx` (with `440px` Create/Edit `Sheet` drawer and 4 UI states). *(Maps to: AC5, AC6, AC8)*
 - [x] **Task 5 — Staff Management backend + React/Inertia screen:** Add `Admin\StaffController`, `StoreStaffRequest`, `UpdateStaffRequest`, and routes in `routes/web.php`; build `pages/admin/staff/index.tsx` (filters, `440px` Create/Edit `Sheet` drawer, Deactivate/Activate confirmation `Dialog`, self/sole-owner UX guards, 4 UI states). *(Maps to: AC7, AC8)*
 - [x] **Task 6 — Comprehensive PostgreSQL feature tests & full verification gate:** Add Pest tests covering shared Inertia props/no-leakage, Dashboard role scoping, Shop Settings (exact bps conversion & RBAC), Branches (RBAC, own-branch scoping, cross-tenant 404, validation), and Staff (filters, CRUD, deactivate/activate, self/sole-owner protection, cross-tenant 404); verify full Pest suite, Pint, `tsc --noEmit`, and `npm run build`. *(Maps to: AC2, AC4, AC5, AC6, AC7, AC8)*
+
+## Audit Verdict
+
+- **Verdict:** PASS / MERGE READY (Round 2 Auditor fresh-context verification after commit `a27dd6d`; automated browser smoke check skipped per user request after user tested live local server).
+- **Resolved Must-Fix (Round 1 -> `a27dd6d`):**
+  1. `[P1]` Added sargable `sales.created_at` ±30h app-timezone pre-filter bounds in `DashboardController::queryTodaySalesStats` ahead of the exact `AT TIME ZONE` branch-local date predicate so PostgreSQL uses composite `created_at` indexes.
+  2. `[P1]` Caught `UniqueConstraintViolationException` (`branches_tenant_id_name_unique` / `users_email_unique`) in `BranchController` and `StaffController` `store`/`update`, translating concurrent duplicates into 422 field validation errors instead of 500s.
+  3. `[Test]` Added same-branch sibling cashier isolation assertions in `DashboardRoleScopingTest`.
+  4. `[Test]` Added multi-tenant index exclusion (`staff`, `branches`, `activeOwnerCount`), ILIKE `%`/`_` wildcard escaping, `status=inactive` filter, missing `branch_id` 422, duplicate email/branch name 422, invalid timezone 422, and JSON float/boolean rejection tests.
+- **Optional P2 / Nits (deferred):**
+  - `resources/js/components/flash-toaster.tsx`: depend on `[flash]` object reference instead of `[flash?.success, flash?.error]` strings so identical back-to-back flash messages re-trigger toast.
+  - `resources/js/pages/admin/staff/index.tsx`: combine role + fallback `branch_id` into one functional `setData` update and sync `searchText` on browser history navigation.
+  - `resources/js/pages/admin/shop-settings.tsx`: re-sync `cashier_max_discount_percent` input to server's canonical 2-decimal string after save.
+  - `resources/js/components/app-header.tsx`: clean up unused starter-kit header external links if `AppHeaderLayout` is removed.
+  - `StoreBranchRequest` / `UpdateBranchRequest`: add explicit `max:` bounds (e.g., `max:1000`) on `address`, `receipt_header`, and `receipt_footer`.
+- **Final Full Gate:** Pint 229/229 PASS, `npx tsc --noEmit` PASS, `npm run build` PASS, full Pest suite **393 passed (3,714 assertions)** against PostgreSQL 16 `pos_testing`.

@@ -97,3 +97,5 @@ date | stage | slug | note
 2026-12-17 | built | phase-6a-shell-admin | task 5: Add Staff Management controller, Form Requests, Inertia screen, and HTTP tests
 
 2026-12-17 | built | phase-6a-shell-admin | task 6: Add Dashboard role-scoping and inactive/suspended logout tests; all 6 tasks verified (150 targeted tests, Pint, tsc, Vite build)
+
+2026-12-17 | shipped | phase-6a-shell-admin | Auditor PASS, full gate green (393 passed, 3714 assertions)
