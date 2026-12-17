@@ -13,9 +13,11 @@ use App\Http\Requests\Admin\UpdateStaffRequest;
 use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -124,7 +126,11 @@ class StaffController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        $action->execute($actor, $request->validated());
+        try {
+            $action->execute($actor, $request->validated());
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->rethrowDuplicateStaffEmail($exception);
+        }
 
         return to_route('admin.staff.index')
             ->with('success', __('messages.staff_created'));
@@ -135,10 +141,25 @@ class StaffController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        $action->execute($actor, $staff, $request->validated());
+        try {
+            $action->execute($actor, $staff, $request->validated());
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->rethrowDuplicateStaffEmail($exception);
+        }
 
         return to_route('admin.staff.index')
             ->with('success', __('messages.staff_updated'));
+    }
+
+    private function rethrowDuplicateStaffEmail(UniqueConstraintViolationException $exception): never
+    {
+        if (str_contains($exception->getMessage(), 'users_email_unique')) {
+            throw ValidationException::withMessages([
+                'email' => __('validation.unique', ['attribute' => 'email']),
+            ]);
+        }
+
+        throw $exception;
     }
 
     public function deactivate(Request $request, User $staff, DeactivateStaffUser $action): RedirectResponse

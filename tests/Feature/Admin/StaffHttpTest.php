@@ -26,13 +26,27 @@ it('AC7: lets shop owner list, filter, create, edit, deactivate, and activate st
         'email' => 'sana@shop.local',
     ]);
 
-    // Unfiltered index with explicit safe projection
+    // Seed another tenant's owner & branch to prove index excludes them across staff, branches, and activeOwnerCount
+    $otherTenant = Tenant::factory()->create();
+    $otherBranch = Branch::factory()->for($otherTenant)->create(['name' => 'Other Tenant Branch']);
+    User::factory()->for($otherTenant)->owner()->create([
+        'name' => 'Other Owner',
+        'email' => 'other-owner@other.local',
+        'branch_id' => null,
+    ]);
+    User::factory()->for($otherTenant)->for($otherBranch)->cashier()->create([
+        'name' => 'Sana Other Tenant',
+        'email' => 'sana@other.local',
+    ]);
+
+    // Unfiltered index with explicit safe projection and strict tenant isolation
     $this->actingAs($owner)
         ->get(route('admin.staff.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/staff/index')
             ->has('staff', 3)
+            ->has('branches', 2)
             ->where('activeOwnerCount', 1)
             ->missing('staff.0.password')
             ->missing('staff.0.remember_token')
@@ -40,6 +54,17 @@ it('AC7: lets shop owner list, filter, create, edit, deactivate, and activate st
             ->where('staff.0.is_sole_active_owner', true)
             ->where('staff.0.can_deactivate', false)
         );
+
+    // Literal ILIKE wildcards (% and _) must be escaped and not match unrelated staff
+    $this->actingAs($owner)
+        ->get(route('admin.staff.index', ['search' => '%']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('staff', 0));
+
+    $this->actingAs($owner)
+        ->get(route('admin.staff.index', ['search' => '____']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('staff', 0));
 
     // Search + role + branch filter
     $this->actingAs($owner)
@@ -106,6 +131,15 @@ it('AC7: lets shop owner list, filter, create, edit, deactivate, and activate st
     expect($created->refresh()->is_active)->toBeFalse()
         ->and(DB::table((string) config('session.table', 'sessions'))->where('user_id', $created->id)->count())->toBe(0);
 
+    // Status=inactive filter returns only deactivated staff
+    $this->actingAs($owner)
+        ->get(route('admin.staff.index', ['status' => 'inactive']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('staff', 1)
+            ->where('staff.0.id', $created->id)
+        );
+
     // Reactivate restores access
     $this->actingAs($owner)
         ->post(route('admin.staff.activate', $created))
@@ -162,6 +196,44 @@ it('AC7: blocks self-deactivation, sole-owner demotion, cross-tenant staff 404, 
         ])
         ->assertRedirect(route('admin.staff.index'))
         ->assertSessionHasErrors('branch_id');
+
+    // Missing branch_id for manager/cashier rejected with 422
+    $this->actingAs($ownerA)
+        ->from(route('admin.staff.index'))
+        ->post(route('admin.staff.store'), [
+            'name' => 'Branchless Manager',
+            'email' => 'branchless@shop.local',
+            'password' => 'StrongPass#123',
+            'role' => 'manager',
+            'branch_id' => '',
+        ])
+        ->assertRedirect(route('admin.staff.index'))
+        ->assertSessionHasErrors('branch_id');
+
+    // Duplicate email rejected with 422 on create and update
+    $this->actingAs($ownerA)
+        ->from(route('admin.staff.index'))
+        ->post(route('admin.staff.store'), [
+            'name' => 'Dup Email',
+            'email' => $ownerA->email,
+            'password' => 'StrongPass#123',
+            'role' => 'cashier',
+            'branch_id' => $branchA->id,
+        ])
+        ->assertRedirect(route('admin.staff.index'))
+        ->assertSessionHasErrors('email');
+
+    $existingCashier = User::factory()->for($tenantA)->for($branchA)->cashier()->create();
+    $this->actingAs($ownerA)
+        ->from(route('admin.staff.index'))
+        ->patch(route('admin.staff.update', $existingCashier), [
+            'name' => $existingCashier->name,
+            'email' => $ownerA->email,
+            'role' => 'cashier',
+            'branch_id' => $branchA->id,
+        ])
+        ->assertRedirect(route('admin.staff.index'))
+        ->assertSessionHasErrors('email');
 
     // Cross-tenant staff route model binding fails closed with 404
     $this->actingAs($ownerA)

@@ -9,9 +9,11 @@ use App\Http\Requests\Admin\StoreBranchRequest;
 use App\Http\Requests\Admin\UpdateBranchRequest;
 use App\Models\Branch;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -81,7 +83,11 @@ class BranchController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $action->execute($user, $request->validated());
+        try {
+            $action->execute($user, $request->validated());
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->rethrowDuplicateBranchName($exception);
+        }
 
         return to_route('admin.branches.index')
             ->with('success', __('messages.branch_created'));
@@ -92,9 +98,24 @@ class BranchController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $action->execute($user, $branch, $request->validated());
+        try {
+            $action->execute($user, $branch, $request->validated());
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->rethrowDuplicateBranchName($exception);
+        }
 
         return to_route('admin.branches.index')
             ->with('success', __('messages.branch_updated'));
+    }
+
+    private function rethrowDuplicateBranchName(UniqueConstraintViolationException $exception): never
+    {
+        if (str_contains($exception->getMessage(), 'branches_tenant_id_name_unique')) {
+            throw ValidationException::withMessages([
+                'name' => __('validation.unique', ['attribute' => 'name']),
+            ]);
+        }
+
+        throw $exception;
     }
 }
