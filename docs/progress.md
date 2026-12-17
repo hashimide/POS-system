@@ -83,3 +83,5 @@ date | stage | slug | note
 2026-12-16 | built | phase-5-reports | task 2: Extend SalePolicy with viewReport and viewProfitReport gates and policy tests
 2026-12-16 | built | phase-5-reports | task 3: Add Phase 5 localization keys and implement GenerateSalesReport action with PostgreSQL feature tests
 2026-12-16 | shipped | phase-5-reports | Auditor PASS, full gate green (349 passed, 3261 assertions)
+
+2026-12-17 | planned | phase-6a-shell-admin | Risky
