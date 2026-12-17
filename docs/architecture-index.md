@@ -30,7 +30,7 @@
 - `app/Enums/GoodsReceiptStatus.php` (`Draft`, `Posted`), `StockMovementType.php` (`Grn`, `Adjustment`, `Sale`), `DocumentCounterType.php` (`Grn` -> `GRN-`, `Receipt` -> `RCP-`, 6-digit `format`), `CashMovementDirection.php` (`In`, `Out`), `PaymentMethod.php` (`Cash`), `SalesReportPeriod.php` (`Daily`, `Weekly`, `Monthly` with Postgres trunc units & span caps).
 - `app/Data/Reports/{SalesReportTotals,SalesReportPeriodRow,SalesReportBranchRow,SalesReportCashierRow,SalesReport}.php`: immutable report DTOs enforcing consistent profit visibility (`cogs_paisa`/`gross_profit_paisa` omitted from `toArray()` when `includesProfit = false`).
 - `app/Support/TenantContext.php`: singleton registered in `AppServiceProvider`; `set(int|Tenant)`, `id()`, `check()`, `clear()`, `runFor(int|Tenant, callable)` (`finally` restore).
-- `app/Support/Money.php`: float-free PKR/paisa helper (`parsePkrToPaisa`, `parseWholePaisa`, `addExact`, `subtractExact`, `addPaisa`, `subtractPaisa`, `multiplyQuantityByPaisa`, `exceedsDiscountBps`, `formatDecimal`, `formatPkr`).
+- `app/Support/Money.php`: float-free PKR/paisa helper (`parsePkrToPaisa`, `parseWholePaisa`, `addExact`, `subtractExact`, `addPaisa`, `subtractPaisa`, `multiplyQuantityByPaisa`, `exceedsDiscountBps`, `parsePercentToBps`, `formatBpsAsPercent`, `formatDecimal`, `formatPkr`).
 - `app/Support/Quantity.php`: float-free BCMath `numeric(12,3)` helper (`normalize`, `normalizeSigned`, `add`, `multiplyExact`, `compare`, `hasFraction`).
 - `app/Support/Cost.php`: float-free BCMath `numeric(14,4)` costing helper (`normalize`, `multiplyExactValue`, `addExactValues`, `lineTotalPaisa` half-up, `weightedAverage` exact integer remainder half-up).
 - `app/Models/Scopes/TenantScope.php` & `app/Models/Concerns/BelongsToTenant.php`: fail-closed global tenant scope, `withoutTenantScope()`, `tenant()`, auto-assigns `tenant_id` on `creating`, blocks `tenant_id` mutation on `updating`.
@@ -52,8 +52,9 @@
 ## Middleware, Auth & Routes
 - `bootstrap/app.php`: `ResolveTenantContext` appended to `web` before `HandleInertiaRequests` and prioritized before `SubstituteBindings`.
 - `app/Http/Middleware/ResolveTenantContext.php`: enforces active user & active tenant on authenticated requests (else logs out, invalidates session, regenerates CSRF, clears `TenantContext`, redirects `/login`); binds/clears `TenantContext` in `finally`.
+- `app/Http/Middleware/HandleInertiaRequests.php`: explicit allowlist shared props (`auth.user`, `tenant`, `activeBranch`, `capabilities`, lazy `flash`, `locale`, `translations`); zero raw model or `quote` serialization.
 - `app/Http/Requests/Auth/LoginRequest.php` & `Auth/{PasswordResetLink,NewPassword}Controller.php`: rejects inactive users / suspended tenants without account enumeration.
-- `routes/auth.php`, `routes/settings.php`, `routes/web.php`: public `/register` and self-delete `DELETE /settings/profile` disabled.
+- `routes/auth.php`, `routes/settings.php`, `routes/web.php`: public `/register` and self-delete `DELETE /settings/profile` disabled; `GET /dashboard` (`DashboardController`, sargable ±30h branch-local today sales + role-scoped counts); `/admin/{shop-settings,branches,staff}` (`Admin\{ShopSettingsController,BranchController,StaffController}` + `Admin\*Request` Form Requests -> Phase 1 Actions, `23505` duplicate translation to 422).
 
 ## Policies (`app/Policies/`)
 - `TenantPolicy`: `view` (active same-tenant), `update` (same-tenant `shop_owner`), `delete` (`false`).
@@ -81,6 +82,8 @@
 - `Sales\CompleteSale`: atomic cash checkout (`shifts FOR UPDATE` -> idempotency + SHA-256 `request_fingerprint` replay/conflict -> active branch/catalog & cashier discount cap -> multi-pack same-variant aggregation & `branch_stock variant_id ASC FOR UPDATE` zero-stock check -> gap-free `RCP-` via `NextDocumentNumber` -> immutable `sales`/`sale_items`/`payments`/negative `stock_movements`, plus `23505` cross-shift race recovery).
 - `Reports\GenerateSalesReport`: read-only single-snapshot PostgreSQL `GROUPING SETS` sales & profit report (`daily`/`weekly` Monday-start/`monthly`, years `1900..9998`, span caps 366d/1827d, double-`AT TIME ZONE` branch-local bucketing with index-friendly app-timezone pre-filter, dense zero-filled periods, exact per-line half-up paisa COGS & `(gross - discount) - cogs` profit omitted from SQL and DTOs for cashiers).
 
-## Localization & Seeders
-- `lang/{en,ur-Latn,ur}/messages.php`: 75 keys with strict parity enforced by `LocalizationScaffoldTest`.
+## UI System, Localization & Seeders
+- `docs/ui-system.md` & `resources/css/app.css`: locked Warm Zinc + Emerald light/dark & semantic tokens (`--success`, `--warning`, `--destructive`, `--info`), compact desktop density (`220px`/`52px` inset sidebar, `48px` header, `h-9` controls, `h-10` rows, `440px` CRUD Sheets, `tabular-nums`).
+- `resources/js/`: `hooks/use-translations.ts`, reusable `components/{page-header,status-badge,empty-state,flash-toaster}.tsx` & `components/ui/{table,textarea}.tsx`, capability-gated `app-sidebar.tsx` + `app-sidebar-header.tsx`, role-aware `pages/dashboard.tsx`, polished `pages/{welcome,auth/login}.tsx`, and `pages/admin/{shop-settings,branches/index,staff/index}.tsx`.
+- `lang/{en,ur-Latn,ur}/messages.php`: 200 keys with strict 3-locale parity enforced by `LocalizationScaffoldTest`.
 - `database/seeders/DemoShopSeeder.php` (called by `DatabaseSeeder`): idempotent fictional shop (`Demo General Store`, `Main Branch`, 3 staff accounts, 5 standard units, `Stationery`/`Writing Instruments`/`Groceries`, Pencil 3-pack example, loose Basmati Rice, 2 fictional vendors, and posted opening GRN `DEMO-OPEN-0001` / `GRN-000001` receiving initial Pencil and Basmati Rice stock via real Actions).
