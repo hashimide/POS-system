@@ -87,3 +87,5 @@ date | stage | slug | note
 2026-12-17 | planned | phase-6a-shell-admin | Risky
 
 2026-12-17 | built | phase-6a-shell-admin | task 1: Add design tokens, docs/ui-system.md, Money bps helpers, and 3-locale UI keys
+
+2026-12-17 | built | phase-6a-shell-admin | task 2: Refactor HandleInertiaRequests to explicit safe projections and update TypeScript contracts
