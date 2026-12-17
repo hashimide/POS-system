@@ -229,6 +229,58 @@ final class Money
     }
 
     /**
+     * Parse a percentage value (0 to 100, up to 2 decimals) into exact basis points (0..10000) without float math.
+     */
+    public static function parsePercentToBps(mixed $percent): int
+    {
+        if (is_int($percent)) {
+            if ($percent < 0 || $percent > 100) {
+                throw new InvalidArgumentException('Percentage must be between 0 and 100.');
+            }
+
+            return $percent * 100;
+        }
+
+        if (! is_string($percent)) {
+            throw new InvalidArgumentException('Percentage must be an integer or numeric string with at most 2 decimal places.');
+        }
+
+        $trimmed = trim($percent);
+
+        if ($trimmed === '' || ! preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $trimmed, $matches)) {
+            throw new InvalidArgumentException('Percentage must be a valid non-negative number between 0 and 100 with at most 2 decimal places.');
+        }
+
+        $whole = ltrim($matches[1], '0');
+        $fraction = str_pad($matches[2] ?? '', 2, '0');
+        $bpsDigits = ltrim($whole.$fraction, '0');
+
+        if ($bpsDigits === '') {
+            return 0;
+        }
+
+        if (self::compareUnsignedDigitStrings($bpsDigits, '10000') > 0) {
+            throw new InvalidArgumentException('Percentage must be between 0 and 100.');
+        }
+
+        return (int) $bpsDigits;
+    }
+
+    /**
+     * Format basis points (0..10000) as an exact two-decimal percentage string (e.g., 500 -> "5.00").
+     */
+    public static function formatBpsAsPercent(int $bps): string
+    {
+        if ($bps < 0 || $bps > 10_000) {
+            throw new InvalidArgumentException('Basis points must be within 0..10000.');
+        }
+
+        [, $whole, $fraction] = self::splitPaisa($bps);
+
+        return $whole.'.'.$fraction;
+    }
+
+    /**
      * Format whole integer paisa as an exact two-decimal string (e.g., 1500 -> "15.00").
      */
     public static function formatDecimal(int $paisa): string

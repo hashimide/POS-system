@@ -85,3 +85,5 @@ date | stage | slug | note
 2026-12-16 | shipped | phase-5-reports | Auditor PASS, full gate green (349 passed, 3261 assertions)
 
 2026-12-17 | planned | phase-6a-shell-admin | Risky
+
+2026-12-17 | built | phase-6a-shell-admin | task 1: Add design tokens, docs/ui-system.md, Money bps helpers, and 3-locale UI keys
