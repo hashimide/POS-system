@@ -49,6 +49,17 @@ it('AC5: allows shop owner to view and update shop settings with exact float-fre
         ->assertRedirect(route('admin.shop-settings.edit'))
         ->assertSessionHasErrors('cashier_max_discount_percent');
 
+    // JSON float and boolean discount payloads must be rejected with 422
+    foreach ([5.25, true] as $invalidTypeValue) {
+        $this->actingAs($owner)
+            ->patchJson(route('admin.shop-settings.update'), [
+                'name' => 'Emerald Mart',
+                'cashier_max_discount_percent' => $invalidTypeValue,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('cashier_max_discount_percent');
+    }
+
     foreach ([$manager, $cashier] as $nonOwner) {
         $this->actingAs($nonOwner)
             ->get(route('admin.shop-settings.edit'))
@@ -110,6 +121,34 @@ it('AC6: lets shop owner create and update branches while scoping manager/cashie
     expect($created->refresh()->name)->toBe('Branch Gamma West')
         ->and($created->timezone)->toBe('Asia/Dubai')
         ->and($created->is_active)->toBeFalse();
+
+    // Duplicate branch name & invalid timezone rejected with 422 on create and update
+    $this->actingAs($ownerA)
+        ->from(route('admin.branches.index'))
+        ->post(route('admin.branches.store'), [
+            'name' => 'Branch Alpha',
+            'timezone' => 'Asia/Karachi',
+        ])
+        ->assertRedirect(route('admin.branches.index'))
+        ->assertSessionHasErrors('name');
+
+    $this->actingAs($ownerA)
+        ->from(route('admin.branches.index'))
+        ->post(route('admin.branches.store'), [
+            'name' => 'Branch Invalid TZ',
+            'timezone' => 'Mars/Olympus',
+        ])
+        ->assertRedirect(route('admin.branches.index'))
+        ->assertSessionHasErrors('timezone');
+
+    $this->actingAs($ownerA)
+        ->from(route('admin.branches.index'))
+        ->patch(route('admin.branches.update', $created), [
+            'name' => 'Branch Alpha',
+            'timezone' => 'Not/A_Zone',
+        ])
+        ->assertRedirect(route('admin.branches.index'))
+        ->assertSessionHasErrors(['name', 'timezone']);
 
     // Cross-tenant branch binding must fail closed with 404
     $this->actingAs($ownerA)

@@ -8,6 +8,7 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -72,12 +73,18 @@ class DashboardController extends Controller
      */
     private function queryTodaySalesStats(User $user, string $appTimezone): array
     {
+        $nowInAppTimezone = CarbonImmutable::now($appTimezone);
+        $windowStart = $nowInAppTimezone->subHours(30)->format('Y-m-d H:i:s');
+        $windowEnd = $nowInAppTimezone->addHours(30)->format('Y-m-d H:i:s');
+
         $query = DB::table('sales')
             ->join('branches', function ($join): void {
                 $join->on('branches.id', '=', 'sales.branch_id')
                     ->on('branches.tenant_id', '=', 'sales.tenant_id');
             })
             ->where('sales.tenant_id', $user->tenant_id)
+            ->where('sales.created_at', '>=', $windowStart)
+            ->where('sales.created_at', '<=', $windowEnd)
             ->whereRaw(
                 '(sales.created_at AT TIME ZONE ? AT TIME ZONE branches.timezone)::date = (CURRENT_TIMESTAMP AT TIME ZONE branches.timezone)::date',
                 [$appTimezone],
