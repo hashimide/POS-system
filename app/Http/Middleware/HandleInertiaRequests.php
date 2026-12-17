@@ -2,7 +2,8 @@
 
 namespace App\Http\Middleware;
 
-use Illuminate\Foundation\Inspiring;
+use App\Models\User;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -36,15 +37,84 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
+        $user = $request->user();
 
-        return array_merge(parent::share($request), [
+        if ($user instanceof User) {
+            $user->loadMissing(['tenant', 'branch']);
+        }
+
+        $tenant = $user instanceof User ? $user->tenant : null;
+        $branch = $user instanceof User && $user->branch !== null && $user->belongsToTenant($user->branch->tenant_id)
+            ? $user->branch
+            : null;
+
+        return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user instanceof User ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at?->toISOString(),
+                    'role' => $user->role->value,
+                    'branch_id' => $user->branch_id,
+                    'is_active' => $user->isActive(),
+                ] : null,
             ],
-        ]);
+            'tenant' => $tenant !== null ? [
+                'id' => $tenant->id,
+                'name' => $tenant->name,
+                'status' => $tenant->status->value,
+                'cashier_max_discount_bps' => $tenant->cashier_max_discount_bps,
+                'cashier_max_discount_percent' => Money::formatBpsAsPercent($tenant->cashier_max_discount_bps),
+            ] : null,
+            'activeBranch' => $branch !== null ? [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'timezone' => $branch->timezone,
+                'is_active' => (bool) $branch->is_active,
+            ] : null,
+            'capabilities' => $user instanceof User ? [
+                'canManageShopSettings' => $user->canManageShopSettings(),
+                'canManageBranches' => $user->canManageBranches(),
+                'canManageStaff' => $user->canManageStaff(),
+                'canManageCatalog' => $user->canManageCatalog(),
+                'canManageVendors' => $user->canManageVendors(),
+                'canManageStock' => $user->canManageStock(),
+                'canViewCostsAndProfit' => $user->canViewCostsAndProfit(),
+                'canOverrideCashierDiscount' => $user->canOverrideCashierDiscount(),
+                'canViewBranchReports' => $user->canViewBranchReports(),
+                'canViewAllBranchReports' => $user->canViewAllBranchReports(),
+                'canSell' => $user->canSell(),
+                'canManageOwnShift' => $user->canManageOwnShift(),
+            ] : null,
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
+            'locale' => app()->getLocale(),
+            'translations' => $this->loadTranslations(),
+        ];
+    }
+
+    /**
+     * Load flat string translation messages for the active locale.
+     *
+     * @return array<string, string>
+     */
+    private function loadTranslations(): array
+    {
+        $messages = trans('messages');
+
+        if (! is_array($messages)) {
+            return [];
+        }
+
+        return array_filter(
+            $messages,
+            static fn (mixed $value, mixed $key): bool => is_string($key) && is_string($value),
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 }
