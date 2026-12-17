@@ -168,6 +168,18 @@ final class Quantity
         return ! str_ends_with($normalized, '.000');
     }
 
+    /**
+     * Format a stored decimal quantity string cleanly for UI display without float math (e.g., "12.000" -> "12", "0.500" -> "0.5").
+     */
+    public static function formatDisplay(string $value): string
+    {
+        $normalized = self::normalizeSignedOrZero($value);
+        [$whole, $fraction] = explode('.', $normalized, 2);
+        $trimmedFraction = rtrim($fraction, '0');
+
+        return $trimmedFraction === '' ? $whole : $whole.'.'.$trimmedFraction;
+    }
+
     private static function normalizeSignedOrZero(string $value): string
     {
         $raw = trim($value);
