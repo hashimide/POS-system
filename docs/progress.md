@@ -103,3 +103,5 @@ date | stage | slug | note
 2026-12-17 | planned | phase-6b-catalog-vendors | Risky (auto-approved by user)
 
 2026-12-17 | built | phase-6b-catalog-vendors | task 1: Add Quantity::formatDisplay, 3-locale Phase 6B keys, TS types, and Inventory sidebar group
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 2: Add Categories and Units controllers, Form Requests, CategoryTree helper, and Inertia screens
