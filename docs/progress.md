@@ -127,3 +127,5 @@ date | stage | slug | note
 2026-12-18 | planned | phase-6d-shifts-checkout | Risky
 
 2026-12-18 | built | phase-6d-shifts-checkout | task 1: Add POS navigation links, TypeScript types, 80 mm print CSS, and 3-locale translations
+
+2026-12-18 | built | phase-6d-shifts-checkout | task 2: Add Shifts controller, Form Requests, routes, and Shift open/close/cash-movement UI with PostgreSQL HTTP tests

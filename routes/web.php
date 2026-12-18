@@ -9,6 +9,7 @@ use App\Http\Controllers\Catalog\ProductVariantController;
 use App\Http\Controllers\Catalog\UnitController;
 use App\Http\Controllers\Catalog\VariantPackController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Pos\ShiftController;
 use App\Http\Controllers\Stock\AdjustmentController;
 use App\Http\Controllers\Stock\BranchStockController;
 use App\Http\Controllers\Stock\GoodsReceiptController;
@@ -23,6 +24,14 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('pos')->name('pos.')->group(function () {
+        Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
+        Route::post('shifts', [ShiftController::class, 'store'])->name('shifts.store');
+        Route::get('shifts/{shift}', [ShiftController::class, 'show'])->name('shifts.show');
+        Route::post('shifts/{shift}/cash-movements', [ShiftController::class, 'storeCashMovement'])->name('shifts.cash-movements.store');
+        Route::post('shifts/{shift}/close', [ShiftController::class, 'close'])->name('shifts.close');
+    });
 
     Route::prefix('catalog')->name('catalog.')->group(function () {
         Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
