@@ -23,7 +23,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
     const { t } = useTranslations();
 
     return (
-        <header className="bg-card/85 border-border/70 sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4 backdrop-blur-xs transition-[width,height] ease-linear">
+        <header className="bg-card/85 border-border/70 sticky top-0 z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b px-4 backdrop-blur-xs transition-[width,height] ease-linear print:hidden">
             <div className="flex min-w-0 items-center gap-2">
                 <SidebarTrigger className="-ml-1 size-8" />
                 <div className="bg-border hidden h-4 w-px sm:block" aria-hidden="true" />

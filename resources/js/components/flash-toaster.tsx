@@ -45,7 +45,7 @@ export function FlashToaster() {
         <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border bg-card px-3.5 py-2.5 shadow-lg animate-in fade-in slide-in-from-bottom-2"
+            className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-lg border bg-card px-3.5 py-2.5 shadow-lg animate-in fade-in slide-in-from-bottom-2 print:hidden"
         >
             <span
                 className={

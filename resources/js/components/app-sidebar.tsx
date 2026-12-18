@@ -4,7 +4,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useTranslations } from '@/hooks/use-translations';
 import { type NavGroup, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, ClipboardList, FolderTree, LayoutGrid, Package, Ruler, SlidersHorizontal, Truck, Users, Warehouse } from 'lucide-react';
+import { Building2, ClipboardList, Clock, FolderTree, LayoutGrid, Package, ReceiptText, Ruler, ShoppingCart, SlidersHorizontal, Truck, Users, Warehouse } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -18,6 +18,30 @@ export function AppSidebar() {
             icon: LayoutGrid,
         },
     ];
+
+    if (capabilities?.canSell) {
+        posItems.push({
+            title: t('nav_checkout', 'Checkout'),
+            url: '/pos/checkout',
+            icon: ShoppingCart,
+        });
+    }
+
+    if (capabilities?.canManageOwnShift) {
+        posItems.push({
+            title: t('nav_shifts', 'Shifts'),
+            url: '/pos/shifts',
+            icon: Clock,
+        });
+    }
+
+    if (capabilities?.canSell) {
+        posItems.push({
+            title: t('nav_sales', 'Sales & Receipts'),
+            url: '/pos/sales',
+            icon: ReceiptText,
+        });
+    }
 
     const inventoryItems: NavItem[] = [];
 
