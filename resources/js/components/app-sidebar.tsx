@@ -4,7 +4,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useTranslations } from '@/hooks/use-translations';
 import { type NavGroup, type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, FolderTree, LayoutGrid, Package, Ruler, SlidersHorizontal, Truck, Users } from 'lucide-react';
+import { Building2, ClipboardList, FolderTree, LayoutGrid, Package, Ruler, SlidersHorizontal, Truck, Users, Warehouse } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -47,6 +47,14 @@ export function AppSidebar() {
             url: '/vendors',
             icon: Truck,
         });
+    }
+
+    if (capabilities?.canManageStock) {
+        inventoryItems.push(
+            { title: t('stock_balances', 'Branch stock'), url: '/stock/branch-stock', icon: Warehouse },
+            { title: t('goods_receipts', 'Goods receipts'), url: '/stock/goods-receipts', icon: ClipboardList },
+            { title: t('stock_movements', 'Stock movements'), url: '/stock/movements', icon: Package },
+        );
     }
 
     const adminItems: NavItem[] = [];

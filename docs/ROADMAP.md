@@ -2,7 +2,7 @@
 
 > **Single source of truth** combining architecture, feature scope, data model, core rules, and build phases. Update this document in the same pull request whenever a product or architectural decision changes, and record the change in the [Decision Log](#14-decision-log).
 
-- **Last updated:** 2026-12-17
+- **Last updated:** 2026-12-18
 - **Labels:** **Decided** = agreed direction · **Proposed** = default unless changed · **Open** = needs a decision
 
 ---
@@ -14,7 +14,7 @@ A multi-tenant Point of Sale (POS) and inventory management system where multipl
 | Constraint | Meaning |
 |---|---|
 | **Zero budget** | Free/open-source tools, GitHub, and local machines only. No paid hosting, paid APIs, or paid services during development. |
-| **Local first** | Built and run locally via Docker Desktop (no host PHP/PostgreSQL install required). Hosting is a later concern. |
+| **Local first** | PHP, Composer, Node.js, and Laravel run on Windows; Docker Desktop runs PostgreSQL only. Hosting is a later concern. |
 | **PC first** | Primary screen is a desktop/laptop browser. Tablet and touch layouts come later. |
 | **Two-person team** | Small, boring, maintainable stack so both developers can work on any part. |
 | **Money must be correct** | Correctness beats features. Integer minor units, atomic transactions, and immutable ledgers are mandatory. |
@@ -29,7 +29,7 @@ A multi-tenant Point of Sale (POS) and inventory management system where multipl
 | Build order | Backend first (Actions + Pest tests against PostgreSQL) | Decided |
 | Frontend | Inertia.js + React + Tailwind CSS (Laravel React starter kit) | Decided |
 | Auth & registration | Laravel starter-kit auth; public self-registration disabled | Decided |
-| Local dev environment | Docker Compose (`app` PHP 8.3+/Composer/Node + `pgsql` 16) | Decided |
+| Local dev environment | Windows PHP 8.4/Composer/Node + Docker Compose PostgreSQL 16 only | Decided |
 | Tenancy & branches | Multi-tenant single-DB (`tenant_id`), branch-ready (`branch_id`) from day one | Decided |
 | First release (MVP) scope | One shop, one branch | Decided |
 | Currency & timezone | Pakistan (PKR, stored as whole `paisa`), default timezone `Asia/Karachi`, week starts Monday | Proposed |
@@ -59,7 +59,7 @@ A multi-tenant Point of Sale (POS) and inventory management system where multipl
 | Testing | Pest (against real PostgreSQL `pos_testing`) | Never SQLite |
 | Code style | Laravel Pint | Enforced locally and in CI |
 | CI | GitHub Actions | Runs build, Pint, and Pest against PostgreSQL 16 on `main` and `develop` |
-| Local runtime | Docker Compose (`compose.yaml`) | Self-contained `app` + `pgsql` containers |
+| Local runtime | Windows app + Docker Compose (`compose.yaml`) | `pgsql` container only; Artisan and Vite run on host |
 
 ### Request & business-logic flow
 
@@ -283,14 +283,14 @@ Every table has `id` and timestamps (`created_at`, `updated_at`). Business table
 Dates are intentionally omitted until weekly hours per developer are fixed. Every phase is tracked via `docs/features/<slug>/` and verified with Pest against PostgreSQL.
 
 ### Phase 0 — Foundation (`phase-0-foundation`)
-*Goal: Fresh clone runs via Docker on any machine and CI is green.*
-- [x] Docker dev stack (`compose.yaml`, `docker/php/Dockerfile`, `postgres:16-alpine` with `pos` + `pos_testing`)
+*Goal: Fresh clone runs with local PHP/Node and Docker PostgreSQL; CI is green.*
+- [x] Local PHP/Node app with Docker PostgreSQL (`compose.yaml`, `postgres:16-alpine` with `pos` + `pos_testing`)
 - [x] Latest Laravel + React starter kit (`laravel/react-starter-kit`), Pest, Laravel Pint
 - [x] PostgreSQL configured for app & Pest (never SQLite); `Asia/Karachi` default timezone
 - [x] Public self-registration disabled in backend & UI, verified by Pest
 - [x] Baseline translation files (`lang/{en,ur-Latn,ur}/messages.php`) & `app/{Actions,Policies,Support}` placeholders
 - [x] GitHub Actions CI (PostgreSQL 16 + `npm run build` + Pint + Pest) & updated `README.md`
-- **Done when:** Fresh clone boots in Docker, migrations + Vite build + Pint + Pest pass against PostgreSQL, and CI is green.
+- **Done when:** Fresh clone runs on Windows with Docker PostgreSQL; migrations + Vite build + Pint + Pest pass, and CI is green.
 
 ### Phase 1 — Shops, Branches & Access (`phase-1-tenancy-access`)
 *Goal: Multi-tenant isolation and RBAC proven by tests.*
@@ -332,7 +332,7 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 *Goal: Usable PC-first React + Inertia UI for all Phase 1–5 backend flows.*
 - [x] `phase-6a-shell-admin`: Design system (`docs/ui-system.md`), Warm Zinc + Emerald compact `shadcn` shell, safe Inertia shared props, role-scoped Dashboard, Login/Welcome polish, Shop Settings, Branches, and Staff screens
 - [x] `phase-6b-catalog-vendors`: Categories, units, products/variants/pack sizes, and vendors screens
-- [ ] `phase-6c-stock-grn`: Draft/post GRN, branch stock, manual adjustments, and stock movement ledger screens
+- [x] `phase-6c-stock-grn`: Draft/post GRN, branch stock, manual adjustments, and stock movement ledger screens
 - [ ] `phase-6d-shifts-checkout`: Shift open/close/cash movements, fast keyboard-wedge barcode checkout, 80 mm printable receipt + reprint
 - [ ] `phase-6e-reports-backup`: Daily/weekly/monthly sales & profit reports UI + local PostgreSQL `pg_dump`/restore drill
 - **Done when:** A full pretend shop day works end-to-end in the browser and backup/restore succeeds.
@@ -343,7 +343,7 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 - **Barcode scanner:** Standard USB keyboard-wedge scanners work directly via focused checkout inputs without drivers.
 - **Receipts:** 80 mm print-friendly CSS layout via browser print dialog in MVP; direct ESC/POS printing comes later.
-- **Local / shop deployment:** Development runs in Docker on localhost (zero cost). For an initial single shop, run on one shop PC with LAN browser access and mandatory scheduled `pg_dump` backups to external storage before real use.
+- **Local / shop deployment:** Development runs PHP/Node on Windows with PostgreSQL in Docker (zero cost). For an initial single shop, run on one shop PC with LAN browser access and mandatory scheduled `pg_dump` backups to external storage before real use.
 - **Cost risk:** Hosted multi-shop SaaS with a custom domain (and owner portal subdomain) requires paid hosting and a domain before real multi-tenant clients onboard; decide hosting budget before onboarding external clients.
 
 ---
@@ -352,9 +352,9 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 
 - `main` is protected (PRs only); `develop` is the integration branch (recommended: protect `develop` too).
 - Branch from `develop` as `feature/<short-name>` or `docs/<short-name>`. Keep PRs small and run Pest + Pint before opening a PR.
-- Track development with the **devflow** system (see `CLAUDE.md`):
+- Track new slices with **DevFlow v2** (see `CLAUDE.md`):
   - Session state: `docs/progress.md`
-  - Per-feature folder: `docs/features/<slug>/` containing `plan.md`, `spec.md`, `design.md` (when Large/flagged), `tasks.md`, and `review.md`.
+  - Per-slice file: `docs/features/<slug>.md` containing tier, design, acceptance criteria, tasks, and audit. Earlier feature folders remain as history.
 - **Suggested work split:** Agree on table schemas and Action contracts before building screens; split backend Actions/tests and React screens per phase or issue to minimize merge conflicts.
 
 ---
@@ -367,7 +367,7 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | Money / costing rounding bugs | Whole integer `*_paisa`, 4-decimal costs, `Money` helper, awkward-number Pest tests |
 | Overselling or double sales | Single DB transaction, `lockForUpdate` ordered by `variant_id`, multi-pack aggregation, `idempotency_key` |
 | Scope creep | Defer anything outside the active phase into Next Release or Extended & Future |
-| Environment drift between machines | Shared Docker Compose stack, migrations, and seeders — never share database dumps |
+| Environment drift between machines | Shared PostgreSQL Compose service, local setup docs, migrations, and seeders — never share database dumps |
 | Public repo secret leaks | `.env` gitignored, clean `.env.example`, no real shop data in seeders or commits |
 
 ---
@@ -398,3 +398,5 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-16 | Implemented Phase 5 reporting via a single atomic PostgreSQL `GROUPING SETS` query with double-`AT TIME ZONE` branch-local bucketing, per-line half-up paisa COGS, gross profit `(subtotal - discount) - cogs`, dense zero-filled period series (years `1900..9998`), and full SQL/DTO omission of cost/profit fields for cashiers | Hashim |
 | 2026-12-17 | Split Phase 6 into vertical slices `phase-6a-shell-admin` through `phase-6e-reports-backup`; locked compact `shadcn` Warm Zinc + Emerald design tokens in `docs/ui-system.md` (220px/52px inset sidebar, 48px header, 440px CRUD Sheet drawers), refactored `HandleInertiaRequests` to explicit allowlist projections, and shipped `phase-6a-shell-admin` (Dashboard, Shop Settings, Branches, Staff) | Hashim |
 | 2026-12-17 | Shipped `phase-6b-catalog-vendors` (`Inventory` nav group, Categories hierarchy, Units, paginated Products index with barcode/Urdu search, Product detail Variants & Pack Sizes workspace with float-free `price_pkr` -> `price_paisa` & `scopeBindings()`, and Vendors directory with `cashier` 403) | Hashim |
+| 2026-12-18 | Switched local development to Windows PHP/Node with Docker Compose reserved for PostgreSQL; adopted DevFlow v2 single-file slice plans. | Hashim |
+| 2026-12-18 | Shipped Phase 6C stock screens using Phase 3 GRN and adjustment Actions, branch-scoped stock and movement reads, exact string quantity/cost input, and immutable posted detail. | Hashim |
