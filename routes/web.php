@@ -10,6 +10,7 @@ use App\Http\Controllers\Catalog\UnitController;
 use App\Http\Controllers\Catalog\VariantPackController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Pos\CheckoutController;
+use App\Http\Controllers\Pos\SaleController;
 use App\Http\Controllers\Pos\ShiftController;
 use App\Http\Controllers\Stock\AdjustmentController;
 use App\Http\Controllers\Stock\BranchStockController;
@@ -37,6 +38,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('checkout/barcode', [CheckoutController::class, 'lookupBarcode'])->name('checkout.barcode');
         Route::get('checkout/search', [CheckoutController::class, 'search'])->name('checkout.search');
         Route::post('checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+
+        Route::get('sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::get('sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
     });
 
     Route::prefix('catalog')->name('catalog.')->group(function () {

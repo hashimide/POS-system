@@ -131,3 +131,5 @@ date | stage | slug | note
 2026-12-18 | built | phase-6d-shifts-checkout | task 2: Add Shifts controller, Form Requests, routes, and Shift open/close/cash-movement UI with PostgreSQL HTTP tests
 
 2026-12-18 | built | phase-6d-shifts-checkout | task 3: Add Checkout controller, barcode/search JSON endpoints, CompleteSaleRequest, routes, and full-width keyboard-wedge POS checkout UI
+
+2026-12-18 | built | phase-6d-shifts-checkout | task 4: Add Sales/Receipt history controller, routes, and 80 mm printable receipt + reprint UI

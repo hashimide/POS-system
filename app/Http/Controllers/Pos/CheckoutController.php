@@ -173,7 +173,7 @@ class CheckoutController extends Controller
             throw $this->remapSaleErrors($exception);
         }
 
-        return redirect('/pos/sales/'.$sale->getKey().'?print=1')
+        return to_route('pos.sales.show', ['sale' => $sale, 'print' => 1])
             ->with('success', __('messages.sale_completed'));
     }
 
