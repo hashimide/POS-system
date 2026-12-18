@@ -181,3 +181,18 @@ it('AC3 & AC4: formats DocumentCounterType numbers with 6-digit padding, natural
     expect(fn (): string => DocumentCounterType::Grn->format(-5))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('AC6: formats decimal quantities cleanly for UI display without float conversion', function (string $input, string $expected) {
+    expect(Quantity::formatDisplay($input))->toBe($expected);
+})->with([
+    'zero' => ['0.000', '0'],
+    'whole single' => ['1.000', '1'],
+    'whole dozen' => ['12.000', '12'],
+    'whole box' => ['24.000', '24'],
+    'half' => ['0.500', '0.5'],
+    'quarter' => ['1.250', '1.25'],
+    'three decimals' => ['0.125', '0.125'],
+    'negative zero' => ['-0.000', '0'],
+    'negative decimal' => ['-2.500', '-2.5'],
+    'max precision' => ['999999999.999', '999999999.999'],
+]);

@@ -99,3 +99,19 @@ date | stage | slug | note
 2026-12-17 | built | phase-6a-shell-admin | task 6: Add Dashboard role-scoping and inactive/suspended logout tests; all 6 tasks verified (150 targeted tests, Pint, tsc, Vite build)
 
 2026-12-17 | shipped | phase-6a-shell-admin | Auditor PASS, full gate green (393 passed, 3714 assertions)
+
+2026-12-17 | planned | phase-6b-catalog-vendors | Risky (auto-approved by user)
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 1: Add Quantity::formatDisplay, 3-locale Phase 6B keys, TS types, and Inventory sidebar group
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 2: Add Categories and Units controllers, Form Requests, CategoryTree helper, and Inertia screens
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 3: Add Products, Variants, and VariantPacks controllers, Form Requests, and scoped routes
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 4: Build Products index, Product detail (Variants + Pack Sizes) workspace, and PaginationBar
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 5: Add Vendors controller, Form Requests, routes, and Inertia screen
+
+2026-12-17 | built | phase-6b-catalog-vendors | task 6: Add PostgreSQL HTTP feature tests for Categories, Units, Products/Variants/Packs, and Vendors (96 passed, Pint, tsc, Vite build)
+
+2026-12-17 | shipped | phase-6b-catalog-vendors | Auditor PASS, full gate green (409 passed, 4117 assertions)
