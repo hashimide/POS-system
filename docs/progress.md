@@ -123,3 +123,5 @@ date | stage | slug | note
 2026-12-18 | built | phase-6c-stock-grn | tasks 1-4: stock, ledger, GRN draft/post, adjustments, localized UI, and PostgreSQL HTTP tests
 
 2026-12-18 | shipped | phase-6c-stock-grn | Auditor PASS; 417 tests (4281 assertions), Pint, tsc, Vite build green; manual browser check delegated to user
+
+2026-12-18 | planned | phase-6d-shifts-checkout | Risky
