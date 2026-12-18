@@ -117,3 +117,9 @@ date | stage | slug | note
 2026-12-17 | shipped | phase-6b-catalog-vendors | Auditor PASS, full gate green (409 passed, 4117 assertions)
 
 2026-12-18 | planned | phase-6c-stock-grn | Risky (DevFlow v2); user authorized full Phase 6C build
+
+2026-12-18 | built | local-runtime | Switched Compose to PostgreSQL-only; updated Windows setup in CLAUDE.md, README.md, .env.example, ROADMAP.md, and CHANGELOG.md
+
+2026-12-18 | built | phase-6c-stock-grn | tasks 1-4: stock, ledger, GRN draft/post, adjustments, localized UI, and PostgreSQL HTTP tests
+
+2026-12-18 | shipped | phase-6c-stock-grn | Auditor PASS; 417 tests (4281 assertions), Pint, tsc, Vite build green; manual browser check delegated to user

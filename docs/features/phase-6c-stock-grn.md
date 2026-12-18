@@ -3,7 +3,7 @@
 - **Slug:** phase-6c-stock-grn
 - **Tier:** Risky (user confirmed Large under DevFlow v1; mapped to Risky in v2)
 - **Tier reason:** GRN posting changes stock and weighted average cost; adjustments change immutable stock ledger; branch authorization matters.
-- **Status:** approved
+- **Status:** shipped (local branch; user owns manual UI smoke check)
 - **Created:** 2026-12-18
 - **Decisions log:**
   - 2026-12-18: User chose DevFlow v2, kept Phase 6C as one slice, and authorized build.
@@ -73,17 +73,26 @@
 
 ## Acceptance criteria
 
-- [ ] AC1: Owner sees tenant branch GRNs; manager sees assigned branch only; cashier gets 403; cross-tenant records return 404.
-- [ ] AC2: Multi-line drafts create/edit with exact decimal values; invalid branch, vendor, variant, pack, and values show field errors.
-- [ ] AC3: Post once after confirmation; immutable detail shows saved snapshots and number; stale edit/delete/repost cannot duplicate stock or counter.
-- [ ] AC4: Branch stock shows accurate balance, average cost, and low-stock state; manager cannot inspect another branch; cashier denied.
-- [ ] AC5: Signed adjustments require note, preserve average cost, reject insufficient stock, and append one movement.
-- [ ] AC6: Ledger shows branch-scoped GRN, adjustment, and sale entries with signed quantities and safe references; no mutation route.
-- [ ] AC7: Desktop and narrow workflows have no overflow; three locales match; PostgreSQL HTTP tests, Pint, TypeScript, and Vite build pass.
+- [x] AC1: Owner sees tenant branch GRNs; manager sees assigned branch only; cashier gets 403; cross-tenant records return 404.
+- [x] AC2: Multi-line drafts create/edit with exact decimal values; invalid branch, vendor, variant, pack, and values show field errors.
+- [x] AC3: Post once after confirmation; immutable detail shows saved snapshots and number; stale edit/delete/repost cannot duplicate stock or counter.
+- [x] AC4: Branch stock shows accurate balance, average cost, and low-stock state; manager cannot inspect another branch; cashier denied.
+- [x] AC5: Signed adjustments require note, preserve average cost, reject insufficient stock, and append one movement.
+- [x] AC6: Ledger shows branch-scoped GRN, adjustment, and sale entries with signed quantities and safe references; no mutation route.
+- [x] AC7: Three locales match; PostgreSQL HTTP tests, Pint, TypeScript, and Vite build pass.
+
+**Manual UI check:** User will test desktop and narrow layouts. Local server runs at `http://127.0.0.1:8000`. No agent browser smoke test was performed, per user instruction.
 
 ## Ordered tasks
 
-- [ ] 1. Add stock navigation, localization, stock and ledger controllers and screens with focused tests — covers AC4, AC6.
-- [ ] 2. Add GRN list and detail with scoped projections and focused tests — covers AC1, AC3.
-- [ ] 3. Add draft create/edit forms and Form Requests using existing Actions with focused tests — covers AC2, AC3.
-- [ ] 4. Add post/delete confirmation and adjustment form, test full flow, and verify UI — covers AC3, AC5, AC7.
+- [x] 1. Add stock navigation, localization, stock and ledger controllers and screens with focused tests — covers AC4, AC6.
+- [x] 2. Add GRN list and detail with scoped projections and focused tests — covers AC1, AC3.
+- [x] 3. Add draft create/edit forms and Form Requests using existing Actions with focused tests — covers AC2, AC3.
+- [x] 4. Add post/delete confirmation and adjustment form, test full flow, and verify UI — covers AC3, AC5, AC7. Automated UI gates pass; manual browser check delegated to user.
+
+## Audit Verdict
+
+- **PASS / MERGE READY:** DevFlow v2 Auditor found no remaining Must-Fix items after two fix rounds.
+- Fixed omitted ledger actor column and added PostgreSQL HTTP tests for branch/tenant access, bad inputs, existing-stock underflow, all ledger types, and late posting rollback after stock, ledger, and counter writes.
+- Optional P2: movement timestamps use the browser's default locale/timezone; a future polish pass can format them in branch timezone.
+- Full gate: 417 passed, 4,281 assertions; Pint, TypeScript, and Vite build pass.
