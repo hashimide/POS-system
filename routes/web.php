@@ -9,6 +9,10 @@ use App\Http\Controllers\Catalog\ProductVariantController;
 use App\Http\Controllers\Catalog\UnitController;
 use App\Http\Controllers\Catalog\VariantPackController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Stock\AdjustmentController;
+use App\Http\Controllers\Stock\BranchStockController;
+use App\Http\Controllers\Stock\GoodsReceiptController;
+use App\Http\Controllers\Stock\MovementController;
 use App\Http\Controllers\Vendors\VendorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -46,6 +50,20 @@ Route::middleware(['auth'])->group(function () {
     Route::get('vendors', [VendorController::class, 'index'])->name('vendors.index');
     Route::post('vendors', [VendorController::class, 'store'])->name('vendors.store');
     Route::patch('vendors/{vendor}', [VendorController::class, 'update'])->name('vendors.update');
+
+    Route::prefix('stock')->name('stock.')->group(function () {
+        Route::get('branch-stock', [BranchStockController::class, 'index'])->name('branch-stock.index');
+        Route::post('adjustments', [AdjustmentController::class, 'store'])->name('adjustments.store');
+        Route::get('movements', [MovementController::class, 'index'])->name('movements.index');
+        Route::get('goods-receipts', [GoodsReceiptController::class, 'index'])->name('goods-receipts.index');
+        Route::get('goods-receipts/create', [GoodsReceiptController::class, 'create'])->name('goods-receipts.create');
+        Route::post('goods-receipts', [GoodsReceiptController::class, 'store'])->name('goods-receipts.store');
+        Route::get('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'show'])->name('goods-receipts.show');
+        Route::get('goods-receipts/{goodsReceipt}/edit', [GoodsReceiptController::class, 'edit'])->name('goods-receipts.edit');
+        Route::put('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'update'])->name('goods-receipts.update');
+        Route::delete('goods-receipts/{goodsReceipt}', [GoodsReceiptController::class, 'destroy'])->name('goods-receipts.destroy');
+        Route::post('goods-receipts/{goodsReceipt}/post', [GoodsReceiptController::class, 'post'])->name('goods-receipts.post');
+    });
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('shop-settings', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');

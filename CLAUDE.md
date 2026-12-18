@@ -7,30 +7,24 @@
 - **Product:** Multi-tenant Point of Sale (POS) and inventory management system (Laravel + PostgreSQL + Inertia.js + React), built backend-first for desktop browsers (`Asia/Karachi`, PKR).
 - **Master plan (single source of truth):** `docs/ROADMAP.md` contains the unified architecture, feature scope, data model, build phases (0–6), team workflow, open questions, and decision log.
 - **Session state:** Read the last 15 lines of `docs/progress.md` at session start and append one line (`<date> | <stage> | <slug> | <note>`) after every task.
-- **Feature planning folders:** Every phase or feature lives in `docs/features/<slug>/` (starting with `docs/features/phase-0-foundation/`) using the `devflow` + `spec-format` structure:
-  - `plan.md` — header, size, status, decisions log
-  - `spec.md` — Scout context, approach, requirements, edge cases, testable acceptance criteria, risk flags
-  - `design.md` — Blueprint schema, migrations, access rules, endpoints, state flow (Large or flagged features only; otherwise `design.md: N/A` in `plan.md`)
-  - `tasks.md` — ordered commit-sized tasks mapped to acceptance criteria
-  - `review.md` — `/mh-review` findings
+- **Feature plans:** New slices use DevFlow v2 and one `docs/features/<slug>.md` file for tier, design, acceptance criteria, tasks, and audit. Earlier multi-file plans remain as history.
 
 ## Stack
 
-- **Backend:** Laravel 12 (PHP 8.4 in Docker), built backend-first
+- **Backend:** Laravel 12 (PHP 8.4 on Windows), built backend-first
 - **Database:** PostgreSQL 16 (tests run against real PostgreSQL `pos_testing`, never SQLite)
 - **Frontend:** Inertia.js + React + Tailwind CSS + Vite (`laravel/react-starter-kit`, public registration disabled)
-- **Local environment:** Docker Compose (`compose.yaml`, `docker/php/Dockerfile`, `postgres:16-alpine`)
+- **Local environment:** PHP, Composer, Node.js, Artisan, Pint, and Vite run on Windows. Docker Compose runs PostgreSQL 16 only.
 - **Testing & style:** Pest 4, Laravel Pint, GitHub Actions CI
 - **Target scale:** Multi-tenant SaaS for small-to-medium shops; MVP serves 1 shop, 1 branch on localhost
 
-## Local commands (Docker)
+## Local commands (Windows app, Docker database)
 
-- Boot stack: `docker compose up -d`
-- Run tests (Pest): `docker compose exec -T app php artisan test`
-- Check / fix PHP style (Pint): `docker compose exec -T app ./vendor/bin/pint --test` (or `./vendor/bin/pint`)
-- Build frontend (Vite): `docker compose exec -T app npm run build`
-- Type-check frontend: `docker compose exec -T app npx tsc --noEmit`
-- Windows Docker note: `vendor/` and `node_modules/` live on a Windows bind mount; avoid unnecessary full `npm install` / `composer install` runs inside the container unless dependencies change.
+- Boot database: `docker compose up -d pgsql`
+- Run tests (Pest): `php artisan test` (real PostgreSQL `pos_testing` at `127.0.0.1:5432`)
+- Check / fix PHP style (Pint): `vendor/bin/pint --test` (or `vendor/bin/pint`)
+- Build frontend (Vite): `npm run build`
+- Type-check frontend: `npx tsc --noEmit`
 
 ## Architecture & folders
 
@@ -60,11 +54,11 @@
 - `main` is protected; `develop` is the integration branch.
 - Branch from `develop` as `feature/<short-name>` or `docs/<short-name>`.
 - Keep PRs small (one feature or fix per PR). Run Pest and Pint before opening a PR.
-- Follow `devflow`: size every task with the user before planning, get approval on `docs/features/<slug>/` before building, keep `docs/ROADMAP.md` in sync with architectural changes.
+- Follow DevFlow v2: classify each slice Fast or Risky with the user, plan in `docs/features/<slug>.md`, get approval before building, and keep `docs/ROADMAP.md` in sync with architectural changes.
 
 ## Project risks
 
-Any task touching these triggers **Large** size in `devflow` and requires Blueprint + Breaker review:
+Any task touching these triggers the **Risky** tier in DevFlow v2 and requires Architect planning and Auditor review:
 
 - **Tenant isolation:** Missing `tenant_id`, unscoped queries, cross-tenant foreign keys, or global instead of per-tenant unique indexes.
 - **Money & costing math:** Floating-point arithmetic, paisa/rupee conversion errors, weighted average cost rounding bugs, or discount calculation bugs.

@@ -4,10 +4,11 @@ Multi-tenant Point of Sale (POS) and inventory management system built with Lara
 
 ## Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (no local PHP, Composer, Node.js, or PostgreSQL install required)
+- PHP 8.4, Composer, and Node.js 22 installed on Windows
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) for PostgreSQL 16 only
 - Git
 
-## Local Setup (Docker)
+## Local Setup (Windows app, Docker database)
 
 1. **Clone the repository and create your local `.env`:**
 
@@ -19,30 +20,34 @@ Multi-tenant Point of Sale (POS) and inventory management system built with Lara
 
    *(PowerShell: `Copy-Item .env.example .env`)*
 
-2. **Build and start the Docker containers (`app` + `pgsql` 16):**
+2. **Start PostgreSQL only:**
 
    ```bash
-   docker compose up -d --build
+   docker compose up -d pgsql
    ```
 
    PostgreSQL automatically initializes both the `pos` development database and the `pos_testing` test database on first volume creation.
 
-3. **Install PHP and JavaScript dependencies:**
+3. **Install PHP and JavaScript dependencies on Windows:**
 
    ```bash
-   docker compose exec -T app composer install
-   docker compose exec -T app npm ci
+   composer install
+   npm ci
    ```
 
-4. **Generate the application key, run migrations, and build frontend assets:**
+4. **Generate the application key, run migrations, and build frontend assets on Windows:**
 
    ```bash
-   docker compose exec -T app php artisan key:generate
-   docker compose exec -T app php artisan migrate
-   docker compose exec -T app npm run build
+   php artisan key:generate
+   php artisan migrate
+   npm run build
    ```
 
-5. **Open the app:**
+5. **Start the local server and open the app:**
+
+   ```powershell
+   php artisan serve
+   ```
 
    Visit [http://localhost:8000](http://localhost:8000).
 
@@ -52,31 +57,31 @@ Multi-tenant Point of Sale (POS) and inventory management system built with Lara
 
 - **Run Pest test suite (against PostgreSQL `pos_testing`):**
   ```bash
-  docker compose exec -T app php artisan test
+  php artisan test
   ```
 - **Check / fix PHP code style (Laravel Pint):**
   ```bash
-  docker compose exec -T app ./vendor/bin/pint --test
-  docker compose exec -T app ./vendor/bin/pint
+  vendor/bin/pint --test
+  vendor/bin/pint
   ```
 - **Build or watch frontend assets (Vite):**
   ```bash
-  docker compose exec -T app npm run build
-  docker compose exec -T app npm run dev -- --host 0.0.0.0
+  npm run build
+  npm run dev
   ```
 - **Type-check frontend (TypeScript):**
   ```bash
-  docker compose exec -T app npx tsc --noEmit
+  npx tsc --noEmit
   ```
-- **Stop containers:**
+- **Stop database container:**
   ```bash
   docker compose down
   ```
-- **Clean database reset (re-runs PostgreSQL init script to recreate `pos` and `pos_testing`):**
+- **Clean database reset (deletes local `pos` and `pos_testing` data; re-runs PostgreSQL init script):**
   ```bash
   docker compose down -v
-  docker compose up -d
-  docker compose exec -T app php artisan migrate
+  docker compose up -d pgsql
+  php artisan migrate
   ```
 
 ## Documentation
@@ -84,4 +89,4 @@ Multi-tenant Point of Sale (POS) and inventory management system built with Lara
 - [Master Plan & Roadmap](docs/ROADMAP.md) — architecture, feature scope, data model, core rules, build phases, and open questions
 - [Agent Guide & Project Rules](CLAUDE.md) — conventions, non-negotiable rules, devflow structure, and project risks
 - [Session Progress](docs/progress.md) — chronological development log
-- `docs/features/<slug>/` — per-feature planning docs (`plan.md`, `spec.md`, `design.md`, `tasks.md`, `review.md`)
+- `docs/features/<slug>.md` — DevFlow v2 slice plan, build tasks, and audit (earlier slices use legacy folders)

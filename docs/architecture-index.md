@@ -33,6 +33,7 @@
 - `app/Support/Money.php`: float-free PKR/paisa helper (`parsePkrToPaisa`, `parseWholePaisa`, `addExact`, `subtractExact`, `addPaisa`, `subtractPaisa`, `multiplyQuantityByPaisa`, `exceedsDiscountBps`, `parsePercentToBps`, `formatBpsAsPercent`, `formatDecimal`, `formatPkr`).
 - `app/Support/Quantity.php`: float-free BCMath `numeric(12,3)` helper (`normalize`, `normalizeSigned`, `add`, `multiplyExact`, `compare`, `hasFraction`, `formatDisplay`).
 - `app/Support/CategoryTree.php`: topological flat hierarchy builder (`depth`, `path_label`) and PostgreSQL `escapeIlike` helper.
+- `app/Support/StockUi.php`: accessible branch selector, branch filter authorization, and explicit pagination envelope for stock screens.
 - `app/Support/Cost.php`: float-free BCMath `numeric(14,4)` costing helper (`normalize`, `multiplyExactValue`, `addExactValues`, `lineTotalPaisa` half-up, `weightedAverage` exact integer remainder half-up).
 - `app/Models/Scopes/TenantScope.php` & `app/Models/Concerns/BelongsToTenant.php`: fail-closed global tenant scope, `withoutTenantScope()`, `tenant()`, auto-assigns `tenant_id` on `creating`, blocks `tenant_id` mutation on `updating`.
 
@@ -56,6 +57,7 @@
 - `app/Http/Middleware/HandleInertiaRequests.php`: explicit allowlist shared props (`auth.user`, `tenant`, `activeBranch`, `capabilities`, lazy `flash`, `locale`, `translations`); zero raw model or `quote` serialization.
 - `app/Http/Requests/Auth/LoginRequest.php` & `Auth/{PasswordResetLink,NewPassword}Controller.php`: rejects inactive users / suspended tenants without account enumeration.
 - `routes/auth.php`, `routes/settings.php`, `routes/web.php`: public `/register` and self-delete `DELETE /settings/profile` disabled; `GET /dashboard` (`DashboardController`, sargable ±30h branch-local today sales + role-scoped counts); `/admin/{shop-settings,branches,staff}` (`Admin\*Controller` + `Admin\*Request` -> Phase 1 Actions); `/catalog/{categories,units,products}` + `scopeBindings()` nested `products/{product}/variants/{variant}/packs/{pack}` (`Catalog\*Controller` + `Catalog\*Request` -> Phase 2 Actions, float-free `price_pkr` -> `price_paisa`); `/vendors` (`Vendors\VendorController` + `Vendors\*Request` -> Phase 2 Vendor Actions, `cashier` 403); all controllers map `23505` unique races to field-level 422.
+- `routes/web.php` `/stock/{branch-stock,movements,adjustments,goods-receipts}`: `Stock\{BranchStock,Movement,Adjustment,GoodsReceipt}Controller` with `Stock\{SaveGoodsReceipt,StoreAdjustment}Request` reuse Phase 3 Actions; all lists and forms enforce branch access, project explicit Inertia props, and keep exact quantity/cost strings.
 
 ## Policies (`app/Policies/`)
 - `TenantPolicy`: `view` (active same-tenant), `update` (same-tenant `shop_owner`), `delete` (`false`).
@@ -87,4 +89,5 @@
 - `docs/ui-system.md` & `resources/css/app.css`: locked Warm Zinc + Emerald light/dark & semantic tokens (`--success`, `--warning`, `--destructive`, `--info`), compact desktop density (`220px`/`52px` inset sidebar, `48px` header, `h-9` controls, `h-10` rows, `440px` CRUD Sheets, `tabular-nums`).
 - `resources/js/`: `hooks/use-translations.ts`, reusable `components/{page-header,status-badge,empty-state,flash-toaster,pagination-bar}.tsx` & `components/ui/{table,textarea}.tsx`, capability-gated `app-sidebar.tsx` (`POS` / `Inventory` / `Administration`) + `app-sidebar-header.tsx`, `pages/{welcome,dashboard,auth/login}.tsx`, `pages/admin/{shop-settings,branches/index,staff/index}.tsx`, `pages/catalog/{categories/index,units/index,products/index,products/show}.tsx`, and `pages/vendors/index.tsx`.
 - `lang/{en,ur-Latn,ur}/messages.php`: 328 keys with strict 3-locale parity enforced by `LocalizationScaffoldTest`.
+- `resources/js/pages/stock/`: branch balances and adjustment form, immutable movement ledger, GRN list/detail, and multi-line draft form; capability-gated Inventory navigation. `lang/{en,ur-Latn,ur}/messages.php`: 365 keys with parity.
 - `database/seeders/DemoShopSeeder.php` (called by `DatabaseSeeder`): idempotent fictional shop (`Demo General Store`, `Main Branch`, 3 staff accounts, 5 standard units, `Stationery`/`Writing Instruments`/`Groceries`, Pencil 3-pack example, loose Basmati Rice, 2 fictional vendors, and posted opening GRN `DEMO-OPEN-0001` / `GRN-000001` receiving initial Pencil and Basmati Rice stock via real Actions).
