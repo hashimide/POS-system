@@ -180,3 +180,58 @@ it('AC2: rejects negative prices, invalid quantities, and int64 overflows in mul
     expect(fn (): bool => Money::exceedsDiscountBps(0, 100, 10_001))
         ->toThrow(InvalidArgumentException::class);
 });
+
+it('AC5: parses percentage strings and integers into exact basis points without float drift', function (int|string $input, int $expectedBps) {
+    expect(Money::parsePercentToBps($input))->toBe($expectedBps);
+})->with([
+    'integer zero' => [0, 0],
+    'integer five' => [5, 500],
+    'integer hundred' => [100, 10_000],
+    'string zero' => ['0', 0],
+    'string zero decimals' => ['0.00', 0],
+    'string whole' => ['5', 500],
+    'string one decimal' => ['5.5', 550],
+    'string two decimals' => ['12.75', 1_275],
+    'float trap 19.99' => ['19.99', 1_999],
+    'float trap 0.29' => ['0.29', 29],
+    'trimmed whitespace' => ['  7.05  ', 705],
+    'leading zeros' => ['005.25', 525],
+    'exact max 100.00' => ['100.00', 10_000],
+]);
+
+it('AC5: rejects floats, negatives, >100, >2 decimals, and malformed inputs in parsePercentToBps', function (mixed $invalid) {
+    expect(fn (): int => Money::parsePercentToBps($invalid))
+        ->toThrow(InvalidArgumentException::class);
+})->with([
+    'float' => [5.25],
+    'float zero' => [0.0],
+    'bool' => [true],
+    'null' => [null],
+    'negative int' => [-1],
+    'over 100 int' => [101],
+    'negative string' => ['-5'],
+    'plus sign string' => ['+5'],
+    'over 100 string' => ['100.01'],
+    'three decimals' => ['5.125'],
+    'empty string' => [''],
+    'whitespace' => ['   '],
+    'percent symbol' => ['5%'],
+    'trailing dot' => ['5.'],
+    'leading dot' => ['.5'],
+    'alphabetic' => ['abc'],
+]);
+
+it('AC5: formats integer basis points as exact two-decimal percentage strings', function (int $bps, string $expected) {
+    expect(Money::formatBpsAsPercent($bps))->toBe($expected);
+})->with([
+    'zero' => [0, '0.00'],
+    'one bp' => [1, '0.01'],
+    'five percent' => [500, '5.00'],
+    'twelve seventy five' => [1_275, '12.75'],
+    'hundred percent' => [10_000, '100.00'],
+]);
+
+it('AC5: rejects out-of-range basis points in formatBpsAsPercent', function (int $invalidBps) {
+    expect(fn (): string => Money::formatBpsAsPercent($invalidBps))
+        ->toThrow(InvalidArgumentException::class);
+})->with([-1, 10_001]);

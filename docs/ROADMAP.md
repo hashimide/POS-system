@@ -2,7 +2,7 @@
 
 > **Single source of truth** combining architecture, feature scope, data model, core rules, and build phases. Update this document in the same pull request whenever a product or architectural decision changes, and record the change in the [Decision Log](#14-decision-log).
 
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-17
 - **Labels:** **Decided** = agreed direction · **Proposed** = default unless changed · **Open** = needs a decision
 
 ---
@@ -328,10 +328,13 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 - [x] Per-cashier and per-branch breakdowns; COGS & gross profit hidden from cashiers
 - **Done when:** Report totals and profit figures match seeded multi-day sales in feature tests.
 
-### Phase 6 — MVP Screens (`phase-6-mvp-screens`)
+### Phase 6 — MVP Screens (`phase-6a..6e`)
 *Goal: Usable PC-first React + Inertia UI for all Phase 1–5 backend flows.*
-- [ ] Thin controllers + React screens for auth, catalog/pack sizes, vendors & GRN, stock & adjustments, shifts & cash movements, fast checkout (keyboard-wedge barcode scan), 80 mm printable receipt + reprint, and sales reports
-- [ ] Database backup (`pg_dump`) and restore drill verified locally
+- [x] `phase-6a-shell-admin`: Design system (`docs/ui-system.md`), Warm Zinc + Emerald compact `shadcn` shell, safe Inertia shared props, role-scoped Dashboard, Login/Welcome polish, Shop Settings, Branches, and Staff screens
+- [ ] `phase-6b-catalog-vendors`: Categories, units, products/variants/pack sizes, and vendors screens
+- [ ] `phase-6c-stock-grn`: Draft/post GRN, branch stock, manual adjustments, and stock movement ledger screens
+- [ ] `phase-6d-shifts-checkout`: Shift open/close/cash movements, fast keyboard-wedge barcode checkout, 80 mm printable receipt + reprint
+- [ ] `phase-6e-reports-backup`: Daily/weekly/monthly sales & profit reports UI + local PostgreSQL `pg_dump`/restore drill
 - **Done when:** A full pretend shop day works end-to-end in the browser and backup/restore succeeds.
 
 ---
@@ -393,3 +396,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-16 | Split Phase 4 into `phase-4a-shifts` and `phase-4b-checkout`; added `closed_by` to `shifts` (supporting supervisor drawer movements and close attribution), enforced one-open-shift-per-user via partial unique index, and enforced shift and `cash_movements` immutability with PostgreSQL triggers | Hashim |
 | 2026-12-16 | Added `cashier_max_discount_bps` (`0..10000`, default `500`) on `tenants`, `tenant_id` on `sale_items`, `request_fingerprint` (`char(64)`) on `sales` for strict idempotency payload verification, per-base-unit `sale_items.unit_cost` snapshots, and PostgreSQL immutability/`FOR SHARE` open-shift triggers on `sales`, `sale_items`, and `payments` | Hashim |
 | 2026-12-16 | Implemented Phase 5 reporting via a single atomic PostgreSQL `GROUPING SETS` query with double-`AT TIME ZONE` branch-local bucketing, per-line half-up paisa COGS, gross profit `(subtotal - discount) - cogs`, dense zero-filled period series (years `1900..9998`), and full SQL/DTO omission of cost/profit fields for cashiers | Hashim |
+| 2026-12-17 | Split Phase 6 into vertical slices `phase-6a-shell-admin` through `phase-6e-reports-backup`; locked compact `shadcn` Warm Zinc + Emerald design tokens in `docs/ui-system.md` (220px/52px inset sidebar, 48px header, 440px CRUD Sheet drawers), refactored `HandleInertiaRequests` to explicit allowlist projections, and shipped `phase-6a-shell-admin` (Dashboard, Shop Settings, Branches, Staff) | Hashim |
