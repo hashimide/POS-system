@@ -83,3 +83,19 @@ date | stage | slug | note
 2026-12-16 | built | phase-5-reports | task 2: Extend SalePolicy with viewReport and viewProfitReport gates and policy tests
 2026-12-16 | built | phase-5-reports | task 3: Add Phase 5 localization keys and implement GenerateSalesReport action with PostgreSQL feature tests
 2026-12-16 | shipped | phase-5-reports | Auditor PASS, full gate green (349 passed, 3261 assertions)
+
+2026-12-17 | planned | phase-6a-shell-admin | Risky
+
+2026-12-17 | built | phase-6a-shell-admin | task 1: Add design tokens, docs/ui-system.md, Money bps helpers, and 3-locale UI keys
+
+2026-12-17 | built | phase-6a-shell-admin | task 2: Refactor HandleInertiaRequests to explicit safe projections and update TypeScript contracts
+
+2026-12-17 | built | phase-6a-shell-admin | task 3: Build compact shadcn App Shell, primitives, DashboardController, Dashboard, Login, and Welcome
+
+2026-12-17 | built | phase-6a-shell-admin | task 4: Add Shop Settings and Branches controllers, Form Requests, Inertia screens, and HTTP tests
+
+2026-12-17 | built | phase-6a-shell-admin | task 5: Add Staff Management controller, Form Requests, Inertia screen, and HTTP tests
+
+2026-12-17 | built | phase-6a-shell-admin | task 6: Add Dashboard role-scoping and inactive/suspended logout tests; all 6 tasks verified (150 targeted tests, Pint, tsc, Vite build)
+
+2026-12-17 | shipped | phase-6a-shell-admin | Auditor PASS, full gate green (393 passed, 3714 assertions)

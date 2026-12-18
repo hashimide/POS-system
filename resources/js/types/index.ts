@@ -1,7 +1,46 @@
 import { LucideIcon } from 'lucide-react';
 
+export type UserRole = 'shop_owner' | 'manager' | 'cashier';
+
+export type TenantStatus = 'active' | 'suspended';
+
 export interface Auth {
-    user: User;
+    user: User | null;
+}
+
+export interface TenantSummary {
+    id: number;
+    name: string;
+    status: TenantStatus;
+    cashier_max_discount_bps: number;
+    cashier_max_discount_percent: string;
+}
+
+export interface BranchSummary {
+    id: number;
+    name: string;
+    timezone: string;
+    is_active: boolean;
+}
+
+export interface UserCapabilities {
+    canManageShopSettings: boolean;
+    canManageBranches: boolean;
+    canManageStaff: boolean;
+    canManageCatalog: boolean;
+    canManageVendors: boolean;
+    canManageStock: boolean;
+    canViewCostsAndProfit: boolean;
+    canOverrideCashierDiscount: boolean;
+    canViewBranchReports: boolean;
+    canViewAllBranchReports: boolean;
+    canSell: boolean;
+    canManageOwnShift: boolean;
+}
+
+export interface FlashMessages {
+    success?: string | null;
+    error?: string | null;
 }
 
 export interface BreadcrumbItem {
@@ -23,8 +62,13 @@ export interface NavItem {
 
 export interface SharedData {
     name: string;
-    quote: { message: string; author: string };
     auth: Auth;
+    tenant: TenantSummary | null;
+    activeBranch: BranchSummary | null;
+    capabilities: UserCapabilities | null;
+    flash: FlashMessages;
+    locale: string;
+    translations: Record<string, string>;
     [key: string]: unknown;
 }
 
@@ -34,7 +78,7 @@ export interface User {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown; // This allows for additional properties...
+    role: UserRole;
+    branch_id: number | null;
+    is_active: boolean;
 }
