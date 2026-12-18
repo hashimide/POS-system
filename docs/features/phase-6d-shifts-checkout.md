@@ -76,4 +76,4 @@
 - [x] 2. Add Shifts controller, Form Requests, routes, and Shift open/close/cash-movement UI (`/pos/shifts`, `/pos/shifts/{shift}`) with PostgreSQL HTTP tests — covers AC1, AC5.
 - [x] 3. Add Checkout controller, barcode/search JSON endpoints, `CompleteSaleRequest`, routes, and full-width keyboard-wedge POS checkout UI (`/pos/checkout`) with idempotency key lifecycle — covers AC2, AC3, AC5.
 - [x] 4. Add Sales/Receipt history controller, routes, and 80 mm printable receipt + reprint UI (`/pos/sales`, `/pos/sales/{sale}`) — covers AC4, AC5.
-- [ ] 5. Add comprehensive PostgreSQL HTTP tests for checkout, barcode lookup, cashier discount limits, zero-stock blocks, idempotency replay/conflict, cost omission, and cross-tenant/cross-branch isolation, and run full verification gates — covers AC1, AC2, AC3, AC4, AC5.
+- [x] 5. Add comprehensive PostgreSQL HTTP tests for checkout, barcode lookup, cashier discount limits, zero-stock blocks, idempotency replay/conflict, cost omission, and cross-tenant/cross-branch isolation, and run full verification gates — covers AC1, AC2, AC3, AC4, AC5.
