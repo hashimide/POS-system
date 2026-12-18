@@ -3,7 +3,13 @@
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\ShopSettingsController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Catalog\CategoryController;
+use App\Http\Controllers\Catalog\ProductController;
+use App\Http\Controllers\Catalog\ProductVariantController;
+use App\Http\Controllers\Catalog\UnitController;
+use App\Http\Controllers\Catalog\VariantPackController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Vendors\VendorController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,6 +19,33 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('catalog')->name('catalog.')->group(function () {
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::patch('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+
+        Route::get('units', [UnitController::class, 'index'])->name('units.index');
+        Route::post('units', [UnitController::class, 'store'])->name('units.store');
+        Route::patch('units/{unit}', [UnitController::class, 'update'])->name('units.update');
+
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
+        Route::patch('products/{product}', [ProductController::class, 'update'])->name('products.update');
+
+        Route::scopeBindings()->group(function () {
+            Route::post('products/{product}/variants', [ProductVariantController::class, 'store'])->name('products.variants.store');
+            Route::patch('products/{product}/variants/{variant}', [ProductVariantController::class, 'update'])->name('products.variants.update');
+
+            Route::post('products/{product}/variants/{variant}/packs', [VariantPackController::class, 'store'])->name('products.variants.packs.store');
+            Route::patch('products/{product}/variants/{variant}/packs/{pack}', [VariantPackController::class, 'update'])->name('products.variants.packs.update');
+        });
+    });
+
+    Route::get('vendors', [VendorController::class, 'index'])->name('vendors.index');
+    Route::post('vendors', [VendorController::class, 'store'])->name('vendors.store');
+    Route::patch('vendors/{vendor}', [VendorController::class, 'update'])->name('vendors.update');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('shop-settings', [ShopSettingsController::class, 'edit'])->name('shop-settings.edit');
