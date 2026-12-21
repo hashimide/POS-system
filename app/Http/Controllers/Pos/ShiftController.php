@@ -51,8 +51,13 @@ class ShiftController extends Controller
 
         $openShift = $this->baseShiftQuery()
             ->where('user_id', $actor->id)
+            ->when(! $actor->isOwner(), fn ($q) => $q->where('branch_id', $actor->branch_id))
             ->whereNull('closed_at')
             ->first();
+
+        if ($openShift !== null && ! $actor->canAccessBranch((int) $openShift->branch_id)) {
+            $openShift = null;
+        }
 
         $shiftIds = collect($page->items())->pluck('id')
             ->when($openShift !== null, fn ($ids) => $ids->push($openShift->id))

@@ -20,6 +20,7 @@ interface SalesIndexProps {
         branch_id: string;
         search: string;
         shift_id: string;
+        date: string;
     };
 }
 
@@ -41,7 +42,7 @@ export default function SalesIndex({ sales, branches, filters }: SalesIndexProps
         applyFilter({ search });
     };
 
-    const hasFilters = filters.branch_id !== '' || filters.search !== '' || filters.shift_id !== '';
+    const hasFilters = filters.branch_id !== '' || filters.search !== '' || filters.shift_id !== '' || filters.date !== '';
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -95,13 +96,21 @@ export default function SalesIndex({ sales, branches, filters }: SalesIndexProps
                             </Button>
                         </form>
 
+                        <Input
+                            type="date"
+                            value={filters.date}
+                            onChange={(e) => applyFilter({ date: e.target.value })}
+                            aria-label={t('sold_at', 'Date & time')}
+                            className="h-9 w-[165px] tabular-nums"
+                        />
+
                         {hasFilters && (
                             <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => {
                                     setSearch('');
-                                    applyFilter({ branch_id: '', search: '', shift_id: '' });
+                                    applyFilter({ branch_id: '', search: '', shift_id: '', date: '' });
                                 }}
                             >
                                 {t('reset_filters', 'Reset filters')}
@@ -122,7 +131,7 @@ export default function SalesIndex({ sales, branches, filters }: SalesIndexProps
                                             size="sm"
                                             onClick={() => {
                                                 setSearch('');
-                                                applyFilter({ branch_id: '', search: '', shift_id: '' });
+                                                applyFilter({ branch_id: '', search: '', shift_id: '', date: '' });
                                             }}
                                         >
                                             {t('reset_filters', 'Reset filters')}

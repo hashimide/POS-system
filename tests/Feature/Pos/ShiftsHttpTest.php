@@ -191,3 +191,85 @@ it('enforces branch, role, and cross-tenant boundaries on shifts', function () {
 
     $this->actingAs($s['owner'])->get(route('pos.shifts.show', $foreignShift->id))->assertNotFound();
 });
+
+it('rejects invalid shift inputs, prevents stale branch open-shift leak after reassignment, and blocks inactive or suspended access', function () {
+    $s = shiftHttpSetup();
+    $inactiveBranch = Branch::factory()->forTenant($s['tenant'])->inactive()->create();
+
+    // Negative opening cash & inactive branch rejected
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.shifts.index'))
+        ->post(route('pos.shifts.store'), ['branch_id' => $s['branch']->id, 'opening_cash_pkr' => '-10.00'])
+        ->assertSessionHasErrors('opening_cash_pkr');
+
+    $this->actingAs($s['owner'])
+        ->from(route('pos.shifts.index'))
+        ->post(route('pos.shifts.store'), ['branch_id' => $inactiveBranch->id, 'opening_cash_pkr' => '100.00'])
+        ->assertSessionHasErrors('branch_id');
+
+    $shift = app(OpenShift::class)->execute($s['cashier'], [
+        'branch_id' => $s['branch']->id,
+        'opening_cash_paisa' => 10_000,
+    ]);
+
+    // Cash movement validation: blank reason, zero/negative amount_pkr
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.shifts.show', $shift))
+        ->post(route('pos.shifts.cash-movements.store', $shift), [
+            'direction' => 'in',
+            'amount_pkr' => '10.00',
+            'reason' => '   ',
+        ])
+        ->assertSessionHasErrors('reason');
+
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.shifts.show', $shift))
+        ->post(route('pos.shifts.cash-movements.store', $shift), [
+            'direction' => 'out',
+            'amount_pkr' => '0',
+            'reason' => 'Zero test',
+        ])
+        ->assertSessionHasErrors('amount_pkr');
+
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.shifts.show', $shift))
+        ->post(route('pos.shifts.cash-movements.store', $shift), [
+            'direction' => 'out',
+            'amount_pkr' => '-5.00',
+            'reason' => 'Negative test',
+        ])
+        ->assertSessionHasErrors('amount_pkr');
+
+    // Negative counted cash rejected
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.shifts.show', $shift))
+        ->post(route('pos.shifts.close', $shift), ['counted_cash_pkr' => '-1.00'])
+        ->assertSessionHasErrors('counted_cash_pkr');
+
+    // Branch reassignment does NOT leak old branch's open shift or stock
+    $s['cashier']->forceFill(['branch_id' => $s['otherBranch']->id])->save();
+    $s['cashier']->refresh();
+
+    $this->actingAs($s['cashier'])
+        ->get(route('pos.shifts.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('openShift', null));
+
+    $this->actingAs($s['cashier'])
+        ->get(route('pos.checkout.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('openShift', null)->where('quickPacks', []));
+
+    $this->actingAs($s['cashier'])->getJson(route('pos.checkout.barcode', ['barcode' => 'ANY']))->assertUnprocessable();
+    $this->actingAs($s['cashier'])->getJson(route('pos.checkout.search', ['q' => 'a']))->assertUnprocessable();
+
+    // Inactive user redirected to login
+    $inactiveUser = User::factory()->cashier($s['branch'])->inactive()->create();
+    $this->actingAs($inactiveUser)->get(route('pos.shifts.index'))->assertRedirect(route('login'));
+
+    // Suspended tenant redirected to login
+    $suspendedTenant = Tenant::factory()->suspended()->create();
+    $suspendedBranch = Branch::factory()->forTenant($suspendedTenant)->create();
+    $suspendedUser = User::factory()->cashier($suspendedBranch)->create();
+    $this->actingAs($suspendedUser)->get(route('pos.shifts.index'))->assertRedirect(route('login'));
+});

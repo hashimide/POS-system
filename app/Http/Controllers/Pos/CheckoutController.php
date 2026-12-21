@@ -179,11 +179,18 @@ class CheckoutController extends Controller
 
     private function actorOpenShift(User $actor): ?Shift
     {
-        return Shift::query()
+        $shift = Shift::query()
             ->with('branch:id,name,timezone,is_active')
             ->where('user_id', $actor->id)
+            ->when(! $actor->isOwner(), fn ($q) => $q->where('branch_id', $actor->branch_id))
             ->whereNull('closed_at')
             ->first();
+
+        if ($shift !== null && ! $actor->canAccessBranch((int) $shift->branch_id)) {
+            return null;
+        }
+
+        return $shift;
     }
 
     /**

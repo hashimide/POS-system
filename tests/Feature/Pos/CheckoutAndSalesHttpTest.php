@@ -134,11 +134,13 @@ it('requires an open shift for checkout lookups and finds active barcodes case-i
         ->getJson(route('pos.checkout.barcode', ['barcode' => 'DOES-NOT-EXIST']))
         ->assertNotFound();
 
-    // Search supports Urdu name and escapes ILIKE wildcards safely
-    $this->actingAs($s['cashier'])
+    // Search supports Urdu name, omits cost fields, and escapes ILIKE wildcards safely
+    $searchResponse = $this->actingAs($s['cashier'])
         ->getJson(route('pos.checkout.search', ['q' => 'نیلی']))
         ->assertOk()
         ->assertJsonCount(2, 'packs');
+
+    expect($searchResponse->json('packs.0'))->not->toHaveKeys(['average_cost', 'unit_cost', 'cogs_paisa', 'gross_profit_paisa']);
 
     $this->actingAs($s['cashier'])
         ->getJson(route('pos.checkout.search', ['q' => '%']))
@@ -314,4 +316,120 @@ it('scopes sales and receipts by role, branch, and tenant and allows manager dis
     $foreignSale = Sale::factory()->forShift($foreignShift)->create();
 
     $this->actingAs($s['owner'])->get(route('pos.sales.show', $foreignSale->id))->assertNotFound();
+});
+
+it('enforces closed-shift, wrong-user shift, tender, quantity precision, sales date/shift filters, and active-account guards', function () {
+    $s = checkoutHttpSetup();
+
+    $cashierShift = app(OpenShift::class)->execute($s['cashier'], [
+        'branch_id' => $s['branch']->id,
+        'opening_cash_paisa' => 0,
+    ]);
+    $otherShift = app(OpenShift::class)->execute($s['otherCashier'], [
+        'branch_id' => $s['branch']->id,
+        'opening_cash_paisa' => 0,
+    ]);
+
+    // Wrong user's shift_id returns 403
+    $this->actingAs($s['cashier'])
+        ->post(route('pos.checkout.store'), [
+            'shift_id' => $otherShift->id,
+            'idempotency_key' => 'wrong-shift-001',
+            'items' => [['variant_pack_id' => $s['singlePack']->id, 'quantity' => '1', 'discount_pkr' => '0']],
+            'payment' => ['method' => 'cash', 'tendered_pkr' => '20.00'],
+        ])
+        ->assertForbidden();
+
+    // Float quantity rejected
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.checkout.index'))
+        ->post(route('pos.checkout.store'), [
+            'shift_id' => $cashierShift->id,
+            'idempotency_key' => 'float-qty-001',
+            'items' => [['variant_pack_id' => $s['singlePack']->id, 'quantity' => 1.5, 'discount_pkr' => '0']],
+            'payment' => ['method' => 'cash', 'tendered_pkr' => '30.00'],
+        ])
+        ->assertSessionHasErrors('items.0.quantity');
+
+    // Fractional quantity on non-decimal unit (pcs) rejected
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.checkout.index'))
+        ->post(route('pos.checkout.store'), [
+            'shift_id' => $cashierShift->id,
+            'idempotency_key' => 'frac-qty-001',
+            'items' => [['variant_pack_id' => $s['singlePack']->id, 'quantity' => '1.5', 'discount_pkr' => '0']],
+            'payment' => ['method' => 'cash', 'tendered_pkr' => '30.00'],
+        ])
+        ->assertSessionHasErrors('items.0.quantity');
+
+    // Insufficient tendered_pkr remapped to payment.tendered_pkr
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.checkout.index'))
+        ->post(route('pos.checkout.store'), [
+            'shift_id' => $cashierShift->id,
+            'idempotency_key' => 'short-tender-001',
+            'items' => [['variant_pack_id' => $s['singlePack']->id, 'quantity' => '1', 'discount_pkr' => '0']],
+            'payment' => ['method' => 'cash', 'tendered_pkr' => '10.00'],
+        ])
+        ->assertSessionHasErrors('payment.tendered_pkr');
+
+    // Complete valid sale, then close shift and test closed-shift checkout block
+    $this->actingAs($s['cashier'])
+        ->post(route('pos.checkout.store'), [
+            'shift_id' => $cashierShift->id,
+            'idempotency_key' => 'valid-before-close-001',
+            'items' => [['variant_pack_id' => $s['singlePack']->id, 'quantity' => '1', 'discount_pkr' => '0']],
+            'payment' => ['method' => 'cash', 'tendered_pkr' => '20.00'],
+        ])
+        ->assertRedirect();
+
+    $sale = Sale::withoutTenantScope()->where('shift_id', $cashierShift->id)->firstOrFail();
+
+    $this->actingAs($s['cashier'])
+        ->post(route('pos.shifts.close', $cashierShift), ['counted_cash_pkr' => '20.00'])
+        ->assertRedirect();
+
+    $this->actingAs($s['cashier'])
+        ->from(route('pos.checkout.index'))
+        ->post(route('pos.checkout.store'), [
+            'shift_id' => $cashierShift->id,
+            'idempotency_key' => 'closed-shift-001',
+            'items' => [['variant_pack_id' => $s['singlePack']->id, 'quantity' => '1', 'discount_pkr' => '0']],
+            'payment' => ['method' => 'cash', 'tendered_pkr' => '20.00'],
+        ])
+        ->assertSessionHasErrors('shift_id');
+
+    // Sales shift_id and date filters (branch-timezone aware)
+    $saleDate = $sale->created_at->setTimezone($s['branch']->timezone)->format('Y-m-d');
+    $wrongDate = $sale->created_at->setTimezone($s['branch']->timezone)->subDay()->format('Y-m-d');
+
+    $this->actingAs($s['owner'])
+        ->get(route('pos.sales.index', ['shift_id' => $cashierShift->id, 'date' => $saleDate]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('sales.data', 1)->where('sales.data.0.id', $sale->id));
+
+    $this->actingAs($s['owner'])
+        ->get(route('pos.sales.index', ['date' => $wrongDate]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('sales.data', 0));
+
+    $this->actingAs($s['owner'])
+        ->get(route('pos.sales.index', ['date' => '2026-02-30']))
+        ->assertUnprocessable();
+
+    $this->actingAs($s['owner'])
+        ->get(route('pos.sales.index', ['shift_id' => $otherShift->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('sales.data', 0));
+
+    // Inactive user & suspended tenant blocked on checkout and sales
+    $inactiveUser = User::factory()->cashier($s['branch'])->inactive()->create();
+    $this->actingAs($inactiveUser)->get(route('pos.checkout.index'))->assertRedirect(route('login'));
+    $this->actingAs($inactiveUser)->get(route('pos.sales.index'))->assertRedirect(route('login'));
+
+    $suspendedTenant = Tenant::factory()->suspended()->create();
+    $suspendedBranch = Branch::factory()->forTenant($suspendedTenant)->create();
+    $suspendedUser = User::factory()->cashier($suspendedBranch)->create();
+    $this->actingAs($suspendedUser)->get(route('pos.checkout.index'))->assertRedirect(route('login'));
+    $this->actingAs($suspendedUser)->get(route('pos.sales.index'))->assertRedirect(route('login'));
 });

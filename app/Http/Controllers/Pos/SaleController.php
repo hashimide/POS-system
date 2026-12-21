@@ -11,6 +11,7 @@ use App\Support\CategoryTree;
 use App\Support\Money;
 use App\Support\Quantity;
 use App\Support\StockUi;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -30,6 +31,7 @@ class SaleController extends Controller
         $shiftId = is_string($rawShiftId) && ctype_digit($rawShiftId) && (int) $rawShiftId > 0
             ? (int) $rawShiftId
             : null;
+        $date = $this->parseDateFilter($request->query('date'));
 
         $query = Sale::query()
             ->with([
@@ -42,8 +44,22 @@ class SaleController extends Controller
             ->when($actor->isManager(), fn ($q) => $q->where('branch_id', $actor->branch_id))
             ->when($actor->isOwner() && $branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($shiftId !== null, fn ($q) => $q->where('shift_id', $shiftId))
-            ->when($search !== '', fn ($q) => $q->whereRaw("receipt_no ILIKE ? ESCAPE '\\'", [CategoryTree::escapeIlike($search)]))
-            ->orderByDesc('created_at')
+            ->when($search !== '', fn ($q) => $q->whereRaw("receipt_no ILIKE ? ESCAPE '\\'", [CategoryTree::escapeIlike($search)]));
+
+        if ($date !== '') {
+            $appTimezone = (string) config('app.timezone', 'Asia/Karachi');
+            $parsedDate = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'UTC');
+            $minCreatedAt = $parsedDate->subDay()->setTimezone($appTimezone)->toDateTimeString();
+            $maxCreatedAt = $parsedDate->addDays(2)->setTimezone($appTimezone)->toDateTimeString();
+
+            $query->whereBetween('sales.created_at', [$minCreatedAt, $maxCreatedAt])
+                ->whereRaw(
+                    'EXISTS (SELECT 1 FROM branches WHERE branches.tenant_id = sales.tenant_id AND branches.id = sales.branch_id AND ((sales.created_at AT TIME ZONE ?) AT TIME ZONE branches.timezone)::date = ?::date)',
+                    [$appTimezone, $date],
+                );
+        }
+
+        $query->orderByDesc('created_at')
             ->orderByDesc('id');
 
         $page = $query->paginate(25)->withQueryString();
@@ -80,6 +96,7 @@ class SaleController extends Controller
                 'branch_id' => $branchId ? (string) $branchId : '',
                 'search' => $search,
                 'shift_id' => $shiftId ? (string) $shiftId : '',
+                'date' => $date,
             ],
         ]);
     }
@@ -167,5 +184,28 @@ class SaleController extends Controller
             ],
             'autoPrint' => $request->boolean('print'),
         ]);
+    }
+
+    private function parseDateFilter(mixed $value): string
+    {
+        if (! is_string($value)) {
+            return '';
+        }
+
+        $trimmed = trim($value);
+
+        if ($trimmed === '') {
+            return '';
+        }
+
+        abort_unless(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $trimmed, $matches) === 1, 422);
+
+        $year = (int) $matches[1];
+        $month = (int) $matches[2];
+        $day = (int) $matches[3];
+
+        abort_unless($year >= 1900 && $year <= 9998 && checkdate($month, $day, $year), 422);
+
+        return $trimmed;
     }
 }

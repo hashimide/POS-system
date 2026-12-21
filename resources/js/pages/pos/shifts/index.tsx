@@ -91,14 +91,18 @@ export default function ShiftsIndex({ shifts, openShift, branches, filterBranche
                                         </Link>
                                     </Button>
                                 )}
-                                <Button variant="outline" size="sm" onClick={() => setMovementShift(openShift)}>
-                                    <ArrowLeftRight className="mr-1.5 size-4" />
-                                    {t('record_cash_movement', 'Cash in / out')}
-                                </Button>
-                                <Button variant="destructive" size="sm" onClick={() => setClosingShift(openShift)}>
-                                    <Lock className="mr-1.5 size-4" />
-                                    {t('close_shift', 'Close shift')}
-                                </Button>
+                                {openShift.can_manage && (
+                                    <>
+                                        <Button variant="outline" size="sm" onClick={() => setMovementShift(openShift)}>
+                                            <ArrowLeftRight className="mr-1.5 size-4" />
+                                            {t('record_cash_movement', 'Cash in / out')}
+                                        </Button>
+                                        <Button variant="destructive" size="sm" onClick={() => setClosingShift(openShift)}>
+                                            <Lock className="mr-1.5 size-4" />
+                                            {t('close_shift', 'Close shift')}
+                                        </Button>
+                                    </>
+                                )}
                             </div>
                         ) : (
                             <Button size="sm" onClick={openCreateSheet} disabled={branches.length === 0}>

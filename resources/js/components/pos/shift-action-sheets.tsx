@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from '@/hooks/use-translations';
+import { formatDecimalPkr } from '@/lib/pos-money';
 import { type CashMovementDirection, type ShiftRow } from '@/types';
 import { useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
@@ -149,7 +150,7 @@ export function CloseShiftSheet({ shift, open, onOpenChange }: CloseShiftSheetPr
         if (open && shift) {
             clearErrors();
             setData({
-                counted_cash_pkr: (shift.expected_cash_paisa / 100).toFixed(2),
+                counted_cash_pkr: formatDecimalPkr(Math.max(0, shift.expected_cash_paisa)),
                 note: shift.note ?? '',
             });
         }
