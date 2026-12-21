@@ -17,6 +17,7 @@ use App\Support\Quantity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -194,10 +195,10 @@ class CheckoutController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, VariantPack>  $packs
+     * @param  Collection<int, VariantPack>  $packs
      * @return list<array<string, mixed>>
      */
-    private function projectPacksWithStock(User $actor, int $branchId, \Illuminate\Support\Collection $packs): array
+    private function projectPacksWithStock(User $actor, int $branchId, Collection $packs): array
     {
         $variantIds = $packs->pluck('variant_id')->unique()->values()->all();
 

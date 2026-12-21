@@ -333,7 +333,7 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 - [x] `phase-6a-shell-admin`: Design system (`docs/ui-system.md`), Warm Zinc + Emerald compact `shadcn` shell, safe Inertia shared props, role-scoped Dashboard, Login/Welcome polish, Shop Settings, Branches, and Staff screens
 - [x] `phase-6b-catalog-vendors`: Categories, units, products/variants/pack sizes, and vendors screens
 - [x] `phase-6c-stock-grn`: Draft/post GRN, branch stock, manual adjustments, and stock movement ledger screens
-- [ ] `phase-6d-shifts-checkout`: Shift open/close/cash movements, fast keyboard-wedge barcode checkout, 80 mm printable receipt + reprint
+- [x] `phase-6d-shifts-checkout`: Shift open/close/cash movements, fast keyboard-wedge barcode checkout, 80 mm printable receipt + reprint
 - [ ] `phase-6e-reports-backup`: Daily/weekly/monthly sales & profit reports UI + local PostgreSQL `pg_dump`/restore drill
 - **Done when:** A full pretend shop day works end-to-end in the browser and backup/restore succeeds.
 
@@ -400,3 +400,4 @@ Dates are intentionally omitted until weekly hours per developer are fixed. Ever
 | 2026-12-17 | Shipped `phase-6b-catalog-vendors` (`Inventory` nav group, Categories hierarchy, Units, paginated Products index with barcode/Urdu search, Product detail Variants & Pack Sizes workspace with float-free `price_pkr` -> `price_paisa` & `scopeBindings()`, and Vendors directory with `cashier` 403) | Hashim |
 | 2026-12-18 | Switched local development to Windows PHP/Node with Docker Compose reserved for PostgreSQL; adopted DevFlow v2 single-file slice plans. | Hashim |
 | 2026-12-18 | Shipped Phase 6C stock screens using Phase 3 GRN and adjustment Actions, branch-scoped stock and movement reads, exact string quantity/cost input, and immutable posted detail. | Hashim |
+| 2026-12-21 | Shipped Phase 6D POS screens using Phase 2/4A/4B Actions with PKR string Form Requests, JSON barcode/search lookups, client UUID idempotency lifecycle, branch-timezone sales date filter, 80 mm thermal print CSS, and zero cost/profit projection. | Hashim |

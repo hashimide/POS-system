@@ -3,7 +3,7 @@
 - **Slug:** phase-6d-shifts-checkout
 - **Tier:** Risky (chosen by user)
 - **Tier reason:** Money/discounts/payments, `idempotency_key` handling, shift/branch access, cashier cost hiding
-- **Status:** building
+- **Status:** shipped
 - **Created:** 2026-12-18
 - **Decisions log:**
   - 2026-12-18: User confirmed tier Risky.
@@ -65,11 +65,11 @@
 - Voids, refunds, customer credit (`udhaar`), non-cash/split payments, order-level proportional discounts, manager PIN override prompt inside cashier session, cart hold/resume, direct ESC/POS hardware bridge, and Phase 6E sales/profit reports & backups.
 
 ## Acceptance criteria
-- [ ] AC1: Owner, manager, and cashier see role- and branch-scoped shifts; open shift (max one open per user), mid-shift cash-in/out with mandatory reason, and shift close reconcile expected vs counted cash and lock closed shifts against further movements or sales.
-- [ ] AC2: Checkout enforces an active open shift for the actor, resolves active barcodes case-insensitively via keyboard-wedge input (`Enter`) and search, aggregates/displays live integer-paisa cart totals and change due, blocks zero/insufficient stock and above-limit cashier discounts with clear field errors, and completes sales via `CompleteSale`.
-- [ ] AC3: Repeated submission with the same `idempotency_key` and payload replays the original receipt without duplicating sales, stock deductions, or `receipt_no`; reusing a key with a modified payload returns a 422 conflict error.
-- [ ] AC4: Sales/receipt history is role-, branch-, and tenant-scoped; receipt view renders branch header/footer, line snapshots, tendered/change, 80 mm `@media print` thermal layout, and working reprint action; cross-tenant/cross-branch records return 404/403.
-- [ ] AC5: `unit_cost`, `average_cost`, COGS, and profit fields never appear in any Phase 6D Inertia or JSON payload; 3-locale translation keys match; PostgreSQL HTTP tests, Pint, TypeScript, and Vite build pass.
+- [x] AC1: Owner, manager, and cashier see role- and branch-scoped shifts; open shift (max one open per user), mid-shift cash-in/out with mandatory reason, and shift close reconcile expected vs counted cash and lock closed shifts against further movements or sales.
+- [x] AC2: Checkout enforces an active open shift for the actor, resolves active barcodes case-insensitively via keyboard-wedge input (`Enter`) and search, aggregates/displays live integer-paisa cart totals and change due, blocks zero/insufficient stock and above-limit cashier discounts with clear field errors, and completes sales via `CompleteSale`.
+- [x] AC3: Repeated submission with the same `idempotency_key` and payload replays the original receipt without duplicating sales, stock deductions, or `receipt_no`; reusing a key with a modified payload returns a 422 conflict error.
+- [x] AC4: Sales/receipt history is role-, branch-, and tenant-scoped; receipt view renders branch header/footer, line snapshots, tendered/change, 80 mm `@media print` thermal layout, and working reprint action; cross-tenant/cross-branch records return 404/403.
+- [x] AC5: `unit_cost`, `average_cost`, COGS, and profit fields never appear in any Phase 6D Inertia or JSON payload; 3-locale translation keys match; PostgreSQL HTTP tests, Pint, TypeScript, and Vite build pass.
 
 ## Ordered tasks (1 commit each)
 - [x] 1. Add POS navigation links, TypeScript types, 80 mm print CSS, and 3-locale translations — covers AC4, AC5.
@@ -77,3 +77,9 @@
 - [x] 3. Add Checkout controller, barcode/search JSON endpoints, `CompleteSaleRequest`, routes, and full-width keyboard-wedge POS checkout UI (`/pos/checkout`) with idempotency key lifecycle — covers AC2, AC3, AC5.
 - [x] 4. Add Sales/Receipt history controller, routes, and 80 mm printable receipt + reprint UI (`/pos/sales`, `/pos/sales/{sale}`) — covers AC4, AC5.
 - [x] 5. Add comprehensive PostgreSQL HTTP tests for checkout, barcode lookup, cashier discount limits, zero-stock blocks, idempotency replay/conflict, cost omission, and cross-tenant/cross-branch isolation, and run full verification gates — covers AC1, AC2, AC3, AC4, AC5.
+
+## Audit Verdict
+- **Round 1:** FAIL / NEEDS CHANGES — 4 Must-Fix findings (stale open-shift branch leak after staff reassignment; float math & negative prefill in `CloseShiftSheet`; missing `date` filter on `GET /pos/sales`; missing HTTP-boundary failure-path tests).
+- **Resolved in `b4aaa89`:** Scoped `$openShift` queries by accessible branch and guarded header shift actions with `openShift.can_manage`; switched `CloseShiftSheet` prefill to `formatDecimalPkr(Math.max(0, shift.expected_cash_paisa))`; added branch-timezone-safe `date` filter on `GET /pos/sales` + UI input; added HTTP tests for closed shift, wrong-user shift, tender/quantity validation, invalid shift inputs, branch reassignment, search cost omission, date/shift filters, and inactive/suspended guards.
+- **Round 2:** **PASS / MERGE READY** (zero Must-Fix).
+- **Optional P2 / Nits (deferred):** Global `@page { size: 80mm auto; }` scope in `app.css`; float division in `checkout.tsx` preview steppers/percent; disable cart controls while `submitting`; `multiplyMilli` vs `Quantity::multiplyExact`; `CashMovementSheet` `errors.branch_id` display; `ShiftController::cashSalesByShift` `::bigint` cast; redundant `whereHas` in `CheckoutController`; date input `aria-label`; hardcoded English +/- button labels; plural shift label on receipt; `adjustLineStep` fallback; session-expiry fetch message; `shift_id` `FILTER_VALIDATE_INT`; unpaginated shift cash movements.

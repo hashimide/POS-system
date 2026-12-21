@@ -1,5 +1,6 @@
 # Changelog
 
+- 2026-12-21 - phase-6d-shifts-checkout: Add shift open/close and cash movement screens, fast keyboard-wedge barcode checkout, sales history with date/shift filters, and 80 mm printable receipts + reprint.
 - 2026-12-18 - local development: Run Laravel, PHP, Composer, Node.js, and Vite on Windows; Docker Compose now starts PostgreSQL only.
 - 2026-12-18 - phase-6c-stock-grn: Add branch stock balances and adjustments, goods receipt draft/post screens, and immutable stock movement history.
 

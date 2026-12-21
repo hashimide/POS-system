@@ -135,3 +135,5 @@ date | stage | slug | note
 2026-12-18 | built | phase-6d-shifts-checkout | task 4: Add Sales/Receipt history controller, routes, and 80 mm printable receipt + reprint UI
 
 2026-12-18 | built | phase-6d-shifts-checkout | task 5: Add comprehensive PostgreSQL HTTP tests for checkout, barcode lookup, discount limits, zero-stock, idempotency, cost omission, and isolation
+
+2026-12-21 | shipped | phase-6d-shifts-checkout | Auditor PASS (round 2); 424 tests (4572 assertions), Pint, tsc, Vite build green; manual browser check pending
